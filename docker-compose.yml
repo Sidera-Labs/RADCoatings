@@ -1,0 +1,86 @@
+# RAD Coatings: four sample websites. Same setup as the bds-samples project on this VPS.
+# "fetch" downloads the latest pages from GitHub into a shared read-only volume on each deploy.
+# Each site runs nginx as an unprivileged user on a read-only file system with no Linux capabilities;
+# Traefik (already on this VPS) adds HTTPS and the security headers below, for these routers only.
+x-site: &site
+  image: nginx:alpine
+  restart: unless-stopped
+  depends_on:
+    fetch:
+      condition: service_completed_successfully
+  user: "101:101"
+  read_only: true
+  tmpfs: ["/tmp:size=8m"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 64m
+  pids_limit: 32
+  volumes:
+    - site:/site:ro
+  entrypoint: ["/bin/sh", "-c"]
+  # Pages link to ../assets/, which is /assets/ when a page is served at the root of its own address.
+  command: ["printf 'worker_processes 1; pid /tmp/nginx.pid; events { worker_connections 256; } http { include /etc/nginx/mime.types; default_type application/octet-stream; access_log off; server_tokens off; gzip on; gzip_types text/css application/javascript; client_body_temp_path /tmp/cb; proxy_temp_path /tmp/px; fastcgi_temp_path /tmp/fc; uwsgi_temp_path /tmp/uw; scgi_temp_path /tmp/sc; server { listen 8080; root /site/%s; index index.html; if ($$request_method !~ ^(GET|HEAD)$$) { return 405; } location ~ /[.] { return 404; } location /assets/ { root /site; } location / { try_files $$uri $$uri/ =404; } } }' \"$$SITE_DIR\" > /tmp/nginx.conf && exec nginx -e stderr -c /tmp/nginx.conf -g 'daemon off;'"]
+
+services:
+  fetch:
+    image: alpine/git:latest
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["set -e; rm -rf /tmp/repo; git clone --depth 1 https://github.com/Sidera-Labs/RADCoatings.git /tmp/repo; rm -rf /site/*; cd /tmp/repo; cp -r 1-color-booth 2-sunset 3-autobahn 4-drop-off-tag assets /site/; chmod -R a+rX,go-w /site; ls /site"]
+    volumes:
+      - site:/site
+  color-booth:
+    <<: *site
+    environment:
+      SITE_DIR: 1-color-booth
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.rad-color-booth.rule=Host(`rad-color-booth.148-230-82-109.sslip.io`)"
+      - "traefik.http.routers.rad-color-booth.entrypoints=websecure"
+      - "traefik.http.routers.rad-color-booth.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.rad-color-booth.middlewares=rad-headers@docker"
+      - "traefik.http.services.rad-color-booth.loadbalancer.server.port=8080"
+      - "traefik.http.middlewares.rad-headers.headers.contentSecurityPolicy=default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+      - "traefik.http.middlewares.rad-headers.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.rad-headers.headers.contentTypeNosniff=true"
+      - "traefik.http.middlewares.rad-headers.headers.customFrameOptionsValue=SAMEORIGIN"
+      - "traefik.http.middlewares.rad-headers.headers.referrerPolicy=strict-origin-when-cross-origin"
+      - "traefik.http.middlewares.rad-headers.headers.permissionsPolicy=camera=(), microphone=(), geolocation=()"
+      - "traefik.http.middlewares.rad-headers.headers.customResponseHeaders.Server="
+      - "traefik.http.middlewares.rad-headers.headers.customResponseHeaders.X-Robots-Tag=noindex, nofollow"
+  sunset:
+    <<: *site
+    environment:
+      SITE_DIR: 2-sunset
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.rad-sunset.rule=Host(`rad-sunset.148-230-82-109.sslip.io`)"
+      - "traefik.http.routers.rad-sunset.entrypoints=websecure"
+      - "traefik.http.routers.rad-sunset.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.rad-sunset.middlewares=rad-headers@docker"
+      - "traefik.http.services.rad-sunset.loadbalancer.server.port=8080"
+  autobahn:
+    <<: *site
+    environment:
+      SITE_DIR: 3-autobahn
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.rad-autobahn.rule=Host(`rad-autobahn.148-230-82-109.sslip.io`)"
+      - "traefik.http.routers.rad-autobahn.entrypoints=websecure"
+      - "traefik.http.routers.rad-autobahn.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.rad-autobahn.middlewares=rad-headers@docker"
+      - "traefik.http.services.rad-autobahn.loadbalancer.server.port=8080"
+  tag:
+    <<: *site
+    environment:
+      SITE_DIR: 4-drop-off-tag
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.rad-tag.rule=Host(`rad-tag.148-230-82-109.sslip.io`)"
+      - "traefik.http.routers.rad-tag.entrypoints=websecure"
+      - "traefik.http.routers.rad-tag.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.rad-tag.middlewares=rad-headers@docker"
+      - "traefik.http.services.rad-tag.loadbalancer.server.port=8080"
+volumes:
+  site:
