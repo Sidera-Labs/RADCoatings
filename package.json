@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "description": "Builds the 3D scripts for the sample sites. The pages themselves need no build.",
+  "scripts": { "build": "esbuild src/booth.js src/road.js --bundle --minify --format=iife --target=es2022 --loader:.webp=dataurl --outdir=assets --legal-comments=none" },
+  "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
+}
