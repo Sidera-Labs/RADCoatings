@@ -1,6 +1,7 @@
 // Page script for sample 3: scroll drives you down a desert Autobahn past finished cars, then to the exit.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import logo from '../assets/logo.webp';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const BLUE = '#005b8c', YELLOW = '#f7b500', HAZE = '#efdcc3', FONT = '"Barlow Semi Condensed", sans-serif';
@@ -9,7 +10,9 @@ let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
 const drive = $('.drive'), cars = $$('.cars li').map(li => ({ img: $('img', li), name: li.dataset.name, color: li.dataset.color, hex: li.dataset.hex, side: +li.dataset.side, w: +li.dataset.w || 4.9 }));
 const GAP = 30, FIRST = 44, BACK = 8.6, carZ = i => -(FIRST + i * GAP), endZ = carZ(cars.length - 1) - 52;
-const stops = [0, ...cars.map((_, i) => carZ(i) + BACK), endZ + 15];
+const stops = [0, ...cars.map((_, i) => carZ(i) + BACK), endZ + 15, endZ - 30];
+// The exit: a ramp that leaves the road just past the last gantry and bends right.
+const RAMP = new THREE.CatmullRomCurve3([[5.3, 14], [5.9, -6], [9.6, -26], [18, -46], [32, -64], [52, -78]].map(([x, z]) => new THREE.Vector3(x, 0, endZ + z)));
 
 function start() {
   const canvas = $('.drive canvas'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -17,7 +20,7 @@ function start() {
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog(HAZE, 30, 175);
   const camera = new THREE.PerspectiveCamera(40, 1, .1, 900);
   scene.add(new THREE.HemisphereLight('#dcecff', '#c99b6a', 2.1));
-  const sun = new THREE.DirectionalLight('#fff1d6', 2.2); sun.position.set(-6, 9, 7); scene.add(sun);
+  const sky = scene.children.at(-1), sun = new THREE.DirectionalLight('#fff1d6', 2.2); sun.position.set(-6, 9, 7); scene.add(sun);
   const LEN = -endZ + 260;
 
   const paper = (w, h, draw) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
@@ -34,14 +37,22 @@ function start() {
   });
   road.wrapT = THREE.RepeatWrapping; road.repeat.set(1, LEN / 12);
   const flat = (w, tex, y, extra) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, LEN).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, ...extra })); m.position.set(0, y, -LEN / 2 + 40); scene.add(m); return m; };
-  flat(14, road, .02);
+  const tinted = [], roadMesh = flat(14, road, .02); tinted.push([roadMesh.material, '#e2b7b0']);
   const sand = paper(512, 512, (x, w, h) => { x.fillStyle = '#cfa274'; x.fillRect(0, 0, w, h); for (let i = 0; i < 6000; i++) { x.fillStyle = ['rgba(150,104,64,.22)', 'rgba(240,206,160,.3)', 'rgba(120,96,60,.16)'][i % 3]; const s = 1 + rnd() * 5; x.fillRect(rnd() * w, rnd() * h, s, s * .6); } });
-  sand.wrapS = sand.wrapT = THREE.RepeatWrapping; sand.repeat.set(44, LEN / 9); flat(400, sand, -.02);
+  sand.wrapS = sand.wrapT = THREE.RepeatWrapping; sand.repeat.set(44, LEN / 9); tinted.push([flat(400, sand, -.02).material, '#e8a08a']);
+  { // ramp surface with its edge lines
+    const N = 60, pos = [], uv = [], ix = [], p = new THREE.Vector3(), t = new THREE.Vector3();
+    for (let i = 0; i <= N; i++) { RAMP.getPointAt(i / N, p); RAMP.getTangentAt(i / N, t); for (const s of [-1, 1]) { pos.push(p.x - t.z * s * 2.4, .03, p.z + t.x * s * 2.4); uv.push((s + 1) / 2, i / N * 16); } if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+    const tex = paper(256, 256, (x, w, h) => { x.fillStyle = '#6d6b69'; x.fillRect(0, 0, w, h); speckle(x, w, h, 2600, 40, 175, .28); x.fillStyle = '#f4f1ea'; x.fillRect(6, 0, 12, h); x.fillRect(w - 18, 0, 12, h); }); tex.wrapT = THREE.RepeatWrapping;
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); m.frustumCulled = false; scene.add(m); tinted.push([m.material, '#e2b7b0']);
+  }
+  const clear = (x, z) => x < 7 || z > endZ + 16 || z < endZ - 90; // keep the ramp free of posts and plants
 
   // Roadside: guard rail, posts, reflector posts, cactus, scrub.
   const steel = new THREE.MeshLambertMaterial({ color: '#c3c8ca' }), box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-  for (const s of [-1, 1]) { const g = mergeGeometries([box(.05, .13, LEN, s * 8.1, .72, 0), box(.09, .06, LEN, s * 8.08, .63, 0), box(.05, .13, LEN, s * 8.1, .54, 0)]); const m = new THREE.Mesh(g, steel); m.position.z = -LEN / 2 + 40; scene.add(m); }
-  const many = (geo, mat, list) => { const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(); list.forEach((p, i) => { o.position.set(p[0], p[1], p[2]); o.rotation.y = p[4] || 0; o.scale.setScalar(p[3] || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.frustumCulled = false; scene.add(m); };
+  for (const s of [-1, 1]) { const L = s > 0 ? 24 - endZ : LEN, g = mergeGeometries([box(.05, .13, L, s * 8.1, .72, 0), box(.09, .06, L, s * 8.08, .63, 0), box(.05, .13, L, s * 8.1, .54, 0)]); const m = new THREE.Mesh(g, steel); m.position.z = -L / 2 + 40; scene.add(m); }
+  const many = (geo, mat, all) => { const list = all.filter(p => clear(p[0], p[2])); const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(); list.forEach((p, i) => { o.position.set(p[0], p[1], p[2]); o.rotation.y = p[4] || 0; o.scale.setScalar(p[3] || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.frustumCulled = false; scene.add(m); };
   const along = (step, f) => { const o = []; for (let z = 20; z > -LEN + 60; z -= step) o.push(...f(z)); return o; };
   many(box(.09, .8, .09, 0, .4, 0), steel, along(4, z => [[-8.2, 0, z], [8.2, 0, z]]));
   const post = paper(64, 256, (x, w, h) => { x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, w, h); x.fillStyle = '#161616'; x.beginPath(); x.moveTo(0, 52); x.lineTo(w, 30); x.lineTo(w, 92); x.lineTo(0, 114); x.fill(); x.fillStyle = '#e9e5d6'; x.fillRect(22, 56, 20, 34); });
@@ -55,10 +66,22 @@ function start() {
   // Mountains travel with the camera so they stay on the horizon.
   const far = new THREE.Group(); scene.add(far);
   [[560, 74, '#d9b7a2', 5, 0], [430, 46, '#c98f73', 9, 3], [330, 21, '#b97b58', 14, 8]].forEach(([d, h, c, n, o]) => {
-    const s = new THREE.Shape(), W = 900, at = u => { const p = u * n + o; return (.5 + .5 * Math.sin(p * 1.7 + Math.sin(p * .6))) * .55 + Math.abs(Math.sin(p * 2.3 + 1)) * .22 + Math.abs(Math.sin(p * 9.1)) * .07 + Math.abs(Math.sin(p * 23)) * .03; };
-    s.moveTo(-W / 2, -9); for (let i = 0; i <= 260; i++) s.lineTo(-W / 2 + W * i / 260, h * at(i / 260)); s.lineTo(W / 2, -9);
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: c, fog: false })); m.position.z = -d; far.add(m);
+    const s = new THREE.Shape(), W = 2700, at = u => { const p = u * n * 3 + o; return (.5 + .5 * Math.sin(p * 1.7 + Math.sin(p * .6))) * .55 + Math.abs(Math.sin(p * 2.3 + 1)) * .22 + Math.abs(Math.sin(p * 9.1)) * .07 + Math.abs(Math.sin(p * 23)) * .03; };
+    s.moveTo(-W / 2, -9); for (let i = 0; i <= 780; i++) s.lineTo(-W / 2 + W * i / 780, h * at(i / 780)); s.lineTo(W / 2, -9);
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: c, fog: false })); m.position.z = -d; far.add(m); tinted.push([m.material, ['#b98096', '#93566f', '#6e3b52'][-(d - 560) / 115 | 0] ?? '#6e3b52', c]);
   });
+
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(46, 64), new THREE.MeshBasicMaterial({ color: '#fff3c8', fog: false, transparent: true })); disc.position.set(-70, 200, -620); far.add(disc);
+
+  // Dusk falls over the length of the drive.
+  const C = (a, b) => [new THREE.Color(a), new THREE.Color(b)], mixC = ([a, b], t, o = new THREE.Color()) => o.copy(a).lerp(b, t), css = c => '#' + c.getHexString();
+  const SKY = [C('#4f9fd6', '#5d6bb4'), C('#a9cfe2', '#ee8f8d'), C(HAZE, '#ffc583')], FOG = C(HAZE, '#f3a884'), LIGHT = C('#fff1d6', '#ff9a5c'), DISC = C('#fff3c8', '#ffdf7a'), view = $('.view'), carMats = [];
+  for (const t of tinted) t[3] = C(t[2] || '#ffffff', t[1]);
+  const hour = t => {
+    const [a, b, c] = SKY.map(k => css(mixC(k, t))); view.style.background = `linear-gradient(${a}, ${b} 34%, ${c} 56%)`;
+    view.classList.toggle('dusk', t > .45); mixC(FOG, t, scene.fog.color); mixC(LIGHT, t, sun.color); sky.intensity = lerp(2.1, 1.25, t); for (const k of tinted) mixC(k[3], t, k[0].color);
+    for (const m of carMats) m.color.setRGB(1, lerp(1, .87, t), lerp(1, .8, t)); disc.position.y = lerp(250, 44, t); mixC(DISC, t, disc.material.color);
+  };
 
   // Overhead signs
   const rr = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
@@ -97,7 +120,7 @@ function start() {
     const place = () => {
       const t = new THREE.Texture(c.img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.needsUpdate = true;
       const H = c.w * c.img.naturalHeight / c.img.naturalWidth, m = new THREE.Mesh(new THREE.PlaneGeometry(c.w, H), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
-      m.position.set(c.side * 2.35, H / 2 - H * .107 - .06, z); m.renderOrder = 5 + cars.length - i; scene.add(m); boards.push({ m, side: c.side }); layout(); dirty();
+      m.position.set(c.side * 2.35, H / 2 - H * .107 - .06, z); m.renderOrder = 5 + cars.length - i; scene.add(m); carMats.push(m.material); boards.push({ m, side: c.side }); layout(); dirty();
     };
     if (c.img.complete && c.img.naturalWidth) place(); else c.img.addEventListener('load', place, { once: true });
   });
@@ -109,8 +132,16 @@ function start() {
   hang(board(ew, 3, BLUE, '#fff', (x, W, H) => { text(x, 'RÄD Coatings', 80, 260, 220, W - 460); text(x, '935 E Lehi Rd', 80, 430, 130, W - 460, 500); text(x, 'Mesa, Arizona', 80, 575, 130, W - 460, 500); arrow(x, W - 220, H / 2, narrow ? 2.6 : 3.8, .6); }), ew, 3, narrow ? 0 : -1.4, 5.5, endZ);
   if (!narrow) hang(board(3.4, 1.3, '#fff', BLUE, (x, W, H) => { text(x, 'Ausfahrt', 60, 195, 165, W - 120); }), 3.4, 1.3, 5.4, 4.65, endZ);
 
+  const ad = new THREE.Vector3();
+  { // the shop's own billboard at the end of the ramp
+    const p = RAMP.getPointAt(.97), g = new THREE.Group(), leg = new THREE.Mesh(mergeGeometries([box(.4, 6, .4, -4, 3, -.3), box(.4, 6, .4, 4, 3, -.3), box(12.4, 7.4, .3, 0, 6.6, -.2)]), steel); g.add(leg);
+    const tex = paper(1500, 880, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); }), face = new THREE.Mesh(new THREE.PlaneGeometry(12, 7.04), new THREE.MeshBasicMaterial({ map: tex, fog: false })); face.position.set(0, 6.6, .02); g.add(face);
+    const im = new Image(); im.onload = () => { const x = tex.image.getContext('2d'), w = 1240, h = w * im.naturalHeight / im.naturalWidth; x.drawImage(im, 130, 40, w, h); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `600 104px ${FONT}`; x.fillText('935 E Lehi Rd, Mesa', 750, 815); tex.needsUpdate = true; need = true; }; im.src = logo;
+    g.position.set(p.x + 3, 0, p.z - 6); g.lookAt(21, 0, endZ - 42); scene.add(g); ad.set(g.position.x, 4.4, g.position.z);
+  }
+
   function layout() { const k = phone() ? .14 : innerWidth / innerHeight < 1.3 ? .8 : 1; for (const { m, side } of boards) m.position.x = side * 2.35 * k; }
-  let at = 0, want = 0, fov = 40;
+  const eye = new THREE.Vector3(), aim = new THREE.Vector3(); let at = 0, want = 0, fov = 40;
   const pos = p => { const i = Math.min(stops.length - 2, Math.floor(p)), t = p - i, e = t * t * (3 - 2 * t); return lerp(stops[i], stops[i + 1], lerp(t, e, .72)); };
   const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(w, h, false); camera.aspect = w / h; const hx = w / h < 1.25 ? (w / h < .8 ? 35 : 46) : 0; fov = hx ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(hx / 2)) / camera.aspect)) : 40; layout(); need = true; };
   addEventListener('resize', size); size();
@@ -122,7 +153,12 @@ function start() {
     want = clamp(-r.top / span) * (stops.length - 1); const d = want - at; at += Math.abs(d) < .0005 ? d : d * .16; hud(at);
     if (!need && Math.abs(d) < .0004) return; need = false;
     camera.fov = fov + Math.min(9, Math.abs(d) * 14); camera.updateProjectionMatrix();
-    const z = pos(clamp(at, 0, stops.length - 1.0001)); camera.position.set(0, 1.62, z); camera.lookAt(0, phone() ? 2.5 : 2.62, z - 10); far.position.set(0, 0, z);
+    const last = stops.length - 2, up = phone() ? 2.5 : 2.62, out = clamp(at - last), e = out * out * (3 - 2 * out), z = pos(clamp(at, 0, last - .0001 + (out ? .0001 : 0)));
+    hour(clamp(at / last) ** 1.3);
+    // Ride the ramp for the last stretch, easing from the middle lane onto it.
+    if (out) { const q = RAMP.getPointAt(e * .6), f = RAMP.getPointAt(Math.min(1, e * .6 + .2)), b = clamp((e - .45) / .55) ** 1.4, s = Math.min(1, e * 2.2), k = s * s * (3 - 2 * s); eye.set(lerp(0, q.x, k), 1.62, lerp(stops[last], q.z, Math.min(1, e * 3))); aim.set(lerp(0, f.x, k), lerp(up, 3.3, k), lerp(stops[last] - 10, f.z, k)).lerp(ad, b); }
+    else { eye.set(0, 1.62, z); aim.set(0, up, z - 10); }
+    camera.position.copy(eye); camera.lookAt(aim); far.rotation.y = Math.atan2(eye.x - aim.x, eye.z - aim.z) * .6; far.position.set(eye.x, 0, eye.z);
     renderer.render(scene, camera);
   };
   if (ask) {

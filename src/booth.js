@@ -11,6 +11,8 @@ const POWDERS = [
 const STYLE_NAMES = { mesh: 'Mesh', split: 'Split spoke', five: 'Five spoke', six: 'Six spoke', ten: 'Ten spoke' };
 const LIPS = { match: 'Same color', polished: 'Polished', black: 'Black', gold: 'Gold' };
 const pick = { style: 'mesh', name: 'Race red', color: '#c1101d', finish: 'candy', lip: 'match' };
+const FINISHES = ['gloss', 'satin', 'textured', 'metallic', 'candy'], SHINE = { gloss: .85, satin: .4, textured: .22, metallic: .7, candy: .8 };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ownFinish = false;
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -21,42 +23,64 @@ const hsl = c => { const [r, g, b] = c.map(v => v / 255), M = Math.max(r, g, b),
   if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)), h = M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, s, l]; };
 const fromHsl = (h, s, l) => { const a = s * Math.min(l, 1 - l); return [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }); };
 // The paper backdrop behind each powder: same hue, a step lighter, so the wheel stands off it.
-export const backdrop = hex => { const [h, s, l] = hsl(rgb(hex)); return fromHsl(h, Math.min(.86, s * .86), l < .1 ? .3 : l > .85 ? .7 : Math.min(.66, l + .17)); };
+export const backdrop = hex => { const [h, s, l] = hsl(rgb(hex)); return fromHsl(h, Math.min(.9, s * .93), l < .1 ? .3 : l > .85 ? .7 : Math.min(.64, l + .11)); };
 
 const root = document.documentElement.style, booth = $('.booth'), set = $('.set'), nameEl = $('.powder-name');
-let stage, bg = backdrop(pick.color);
+let stage, touched = false, bg = backdrop(pick.color);
 
-const fit = () => { // color name fills the wall
-  nameEl.style.fontSize = '100px'; const box = set.getBoundingClientRect(), w = nameEl.scrollWidth, phone = box.width < 760;
-  nameEl.style.fontSize = Math.min(box.width * (phone ? .92 : .95) / w * 100, box.height * (phone ? .3 : .56)) + 'px';
+const fit = () => { // the color name, as large as the space beside the wheel allows
+  const box = set.getBoundingClientRect(), phone = box.width < 760; nameEl.style.fontSize = '100px';
+  const w = nameEl.scrollWidth, h = nameEl.scrollHeight, room = box.height - bench;
+  nameEl.style.fontSize = Math.min(box.width * (phone ? .91 : .55) / w, room * (phone ? .24 : .6) / h) * 100 + 'px';
+};
+const words = () => `${pick.name}, ${pick.finish}`;
+// The whole wheel fits in the address, so a link or a quote text reopens exactly what was built.
+const linkTo = () => { const u = new URL(location.href); u.hash = ''; u.search = new URLSearchParams({ wheel: [pick.style, pick.color.slice(1), pick.finish, pick.lip].join('-') }); return u.href; };
+const fromLink = () => {
+  const [style, color, finish, lip] = (new URLSearchParams(location.search).get('wheel') || '').split('-');
+  if (!STYLE_NAMES[style] || !/^[0-9a-f]{6}$/i.test(color) || !FINISHES.includes(finish) || !LIPS[lip]) return {};
+  const known = POWDERS.find(p => p[1] === '#' + color.toLowerCase()); ownFinish = true;
+  return { style, color: '#' + color.toLowerCase(), finish, lip, name: known ? known[0] : 'Your color' };
+};
+// Tints the grey wheel layer on the car photos: shadows stay dark, the middle tone is the powder, highlights go toward white.
+let tint = null, tintRun = 0;
+const setTint = (c, shine) => $$('#tint > feComponentTransfer > *').forEach((f, i) => f.setAttribute('tableValues', [...Array(11)].map((_, n) => {
+  const x = n / 10, v = c[i] / 255; return (x <= .55 ? v * (x / .55) ** 1.15 : v + (1 - v) * ((x - .55) / .45) ** 1.3 * shine).toFixed(3); }).join(' ')));
+const tintTo = anim => {
+  const to = [...rgb(pick.color), SHINE[pick.finish]], from = tint || to, run = ++tintRun, t0 = performance.now(); if (!anim || calm) { tint = to; return setTint(to, to[3]); }
+  const go = now => { if (run !== tintRun) return; const t = Math.min(1, (now - t0) / 550); tint = mix(from, to, t); setTint(tint, tint[3]); if (t < 1) requestAnimationFrame(go); }; requestAnimationFrame(go);
 };
 const paint = () => {
   bg = backdrop(pick.color); root.setProperty('--set', css(bg)); root.setProperty('--on-set', lum(bg) > .36 ? '#141414' : '#fff');
-  root.setProperty('--powder', pick.color); story();
-  nameEl.textContent = pick.name; fit();
+  root.setProperty('--powder', pick.color); root.setProperty('--on-powder', lum(rgb(pick.color)) > .19 ? '#141414' : '#fff'); story();
+  nameEl.innerHTML = pick.name.split(' ').map(w => `<span>${w}</span>`).join(' '); fit();
   for (const b of $$('[data-powder]')) b.setAttribute('aria-pressed', b.dataset.powder === pick.name);
+  for (const row of $$('.chips')) { const b = $('[aria-pressed=true]', row); if (b && row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - row.clientWidth / 2 + 22, behavior: calm ? 'auto' : 'smooth' }); }
   for (const [k, sel] of [['finish', '[name=finish]'], ['style', '[name=style]'], ['lip', '[name=lip]']]) for (const i of $$(sel)) i.checked = i.value === pick[k];
-  const words = `${pick.name}, ${pick.finish}`; for (const e of $$('.pick-words')) e.textContent = words;
-  $('#f-color').value = words + (pick.lip === 'match' ? '' : `, ${LIPS[pick.lip].toLowerCase()} lip`); $('#f-style').value = STYLE_NAMES[pick.style];
+  for (const e of $$('.pick-words')) e.textContent = words(); for (const e of $$('.own input')) e.value = pick.color;
+  $('#f-color').value = words() + (pick.lip === 'match' ? '' : `, ${LIPS[pick.lip].toLowerCase()} lip`); $('#f-style').value = STYLE_NAMES[pick.style];
+  if (location.protocol !== 'file:') { $('#f-link').value = linkTo(); if (touched) history.replaceState(null, '', linkTo()); }
   $('.spec').innerHTML = `<div><dt>Powder</dt><dd>${pick.name}</dd></div><div><dt>Finish</dt><dd>${pick.finish[0].toUpperCase() + pick.finish.slice(1)}</dd></div><div><dt>Lip</dt><dd>${LIPS[pick.lip]}</dd></div><div><dt>Closest style</dt><dd>${STYLE_NAMES[pick.style]}</dd></div>`;
 };
 const choose = (o, anim = true) => {
-  const restyle = o.style && o.style !== pick.style; Object.assign(pick, o);
-  if (restyle || !anim) stage?.setStyle(pick.style); stage?.setPowder(pick, anim); paint(); card.stale = true; if (card.seen) card.draw();
+  touched ||= anim; const restyle = o.style && o.style !== pick.style; Object.assign(pick, o);
+  if (restyle || !anim) stage?.setStyle(pick.style); stage?.setPowder(pick, anim); tintTo(anim); paint(); card.stale = true; if (card.seen) card.draw();
 };
 
 // Swatches are drawn as the metal sample chips powder makers hand out.
-$('.chips').innerHTML = POWDERS.map(([n, c, f]) => `<button type="button" class="chip ${f}" style="--c:${c}" data-powder="${n}" aria-label="${n}" title="${n}"></button>`).join('')
-  + '<label class="chip own" title="Pick your own"><input type="color" value="#2e6f57" aria-label="Pick your own color"></label>';
-$('.chips').addEventListener('click', e => { const b = e.target.closest('[data-powder]'); if (!b) return; const p = POWDERS.find(p => p[0] === b.dataset.powder); choose({ name: p[0], color: p[1], ...(ownFinish ? {} : { finish: p[2] }) }); });
-$('.own input').addEventListener('input', e => choose({ name: 'Your color', color: e.target.value }));
+for (const row of $$('.chips')) {
+  row.innerHTML = POWDERS.map(([n, c, f]) => `<button type="button" class="chip ${f}" style="--c:${c}" data-powder="${n}" aria-label="${n}" title="${n}"></button>`).join('')
+    + '<label class="chip own" title="Pick your own"><input type="color" value="#2e6f57" aria-label="Pick your own color"></label>';
+  row.addEventListener('click', e => { const b = e.target.closest('[data-powder]'); if (!b) return; const p = POWDERS.find(p => p[0] === b.dataset.powder); choose({ name: p[0], color: p[1], ...(ownFinish ? {} : { finish: p[2] }) }); });
+  $('.own input', row).addEventListener('input', e => choose({ name: 'Your color', color: e.target.value }));
+}
 for (const i of $$('.bench input[type=radio]')) i.addEventListener('change', () => { if (i.name === 'finish') ownFinish = true; choose({ [i.name]: i.value }); });
 $('#tire').addEventListener('change', e => { stage?.setTire(e.target.checked); });
 for (const b of $$('[data-load]')) b.addEventListener('click', () => { const p = POWDERS.find(p => p[0] === b.dataset.load); choose({ name: p[0], color: p[1], finish: b.dataset.finish || p[2], lip: 'match' }); scrollTo({ top: 0, behavior: 'smooth' }); });
 
 // Scroll story: one screen per step after the first.
 const WALLS = [null, '#8b8880', '#aab3b8', '#3b4246', '#2a0f06', null].map(h => h && rgb(h)), INK = '#fff';
-const steps = $$('.step'), ticks = $$('.ticks li');
+const drive = $('.try'), lineup = $('.lineup'), steps = $$('.step'), ticks = $$('.ticks li');
 let vh = innerHeight, bench = 0;
 const lerpN = (a, b, t) => a + (b - a) * t, measure = () => { vh = set.clientHeight; bench = $('.bench').offsetHeight; root.setProperty('--bench', bench + 'px'); };
 function story() {
@@ -65,12 +89,14 @@ function story() {
   const now = mix(wall(i), wall(i + 1), k * k * (3 - 2 * k));
   root.setProperty('--wall', css(now)); root.setProperty('--on-wall', lum(now) > .36 ? '#141414' : INK);
   const phone = innerWidth < 760, away = Math.min(1, v / .6), e = away * away * (3 - 2 * away);
-  nameEl.style.opacity = 1 - Math.min(1, v / .4); nameEl.style.transform = `translate(-50%, ${-50 - v * 30}%)`;
+  nameEl.style.opacity = 1 - Math.min(1, v / .4); nameEl.style.transform = `translateY(${-v * 40}%)`;
   if (stage) {
-    stage.frame({ offX: phone ? 0 : .2 * e, offY: phone ? lerpN(-bench / 2 / vh + .062, -.15, e) : lerpN(-bench / 2 / vh + .03, 0, e), zoom: phone ? .74 + .16 * e : .84 + .2 * e, roll: at * .9 });
+    const room = vh - bench - 190; // phones: what is left between the color name and the controls
+    stage.frame({ offX: phone ? 0 : lerpN(.235, .2, e), offY: phone ? lerpN((190 + room / 2) / vh - .52, -.15, e) : lerpN(-bench / 2 / vh + .036, 0, e), zoom: phone ? lerpN(Math.max(.42, Math.min(.72, room / vh * 1.66)), .9, e) : lerpN(.84 * Math.min(1, (vh - bench) / vh / .75), 1.04, e), roll: at * .9 });
     stage.state.turn = Math.sin(at / 5 * Math.PI) * .3; stage.setStory(v < .04 ? 0 : at);
   }
   steps.forEach((s, n) => { s.firstElementChild.style.opacity = 1 - Math.min(1, Math.max(0, (Math.abs(v - n - 1) - .22) / .26)); });
+  if (!calm) { const p = Math.max(0, Math.min(1, (drive.getBoundingClientRect().top - vh * .12) / (vh * .75))); lineup.style.transform = p ? `translateX(${p * p * 90}vw)` : ''; }
   const on = Math.round(at) - 1; ticks.forEach((l, n) => l.classList.toggle('on', n === on)); booth.classList.toggle('running', at > .55 && v < 5.4);
 }
 addEventListener('scroll', story, { passive: true });
@@ -84,5 +110,8 @@ try {
   window.booth = { stage, pick };
 } catch (err) { booth.classList.add('flat'); console.warn('3D is not available, showing a photo instead.'); }
 $('.set canvas').addEventListener('keydown', e => { const d = { ArrowLeft: -.06, ArrowRight: .06 }[e.key]; if (d) { e.preventDefault(); stage?.nudge(d); } });
-measure(); choose({}, false);
+for (const i of $$('[name=car]')) i.addEventListener('change', () => { for (const c of $$('.ride')) c.hidden = c.dataset.car !== i.value; });
+$('.copy-link').addEventListener('click', async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(linkTo()); b.textContent = 'Link copied'; } catch { prompt('Copy this link', linkTo()); } setTimeout(() => { b.textContent = 'Copy a link to this wheel'; }, 2500); });
+if (location.protocol === 'file:') $('.copy-link').hidden = true;
+measure(); choose(fromLink(), false);
 document.fonts.ready.then(() => { measure(); fit(); story(); });

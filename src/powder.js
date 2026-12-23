@@ -6,8 +6,8 @@ export const FINISH = {
   gloss:    { metal: .05, rough: .42, coat: 1,   flake: 0,   grain: 0 },
   satin:    { metal: .12, rough: .5,  coat: .12, flake: 0,   grain: 0 },
   textured: { metal: 0,   rough: .8,  coat: 0,   flake: 0,   grain: 1 },
-  metallic: { metal: .72, rough: .42, coat: 1,   flake: .5,  grain: 0 },
-  candy:    { metal: 1,   rough: .26, coat: 1,   flake: .12, grain: 0 },
+  metallic: { metal: .86, rough: .36, coat: 1,   flake: .2,  grain: 0 },
+  candy:    { metal: 1,   rough: .26, coat: 1,   flake: .06, grain: 0 },
 };
 export const RAW = {
   tired:    { color: '#8d8f90', metal: .55, rough: .62, coat: 0, flake: 0, grain: .35, grime: 1 },

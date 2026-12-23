@@ -4,12 +4,12 @@ Four sample home pages for RÄD Coatings, a wheel powder coating shop in Mesa, A
 
 | Folder | Idea |
 |---|---|
-| `1-color-booth` | A 3D wheel you spin, restyle and coat, then watch stripped, sprayed and baked as you scroll |
+| `1-color-booth` | A 3D wheel you spin, restyle and coat, watch stripped, sprayed and baked as you scroll, and see on real cars. Each wheel has its own shareable link |
 | `2-sunset` | The striped RAD logo fills the screen with finished cars parked in front of it |
-| `3-autobahn` | Scrolling drives you down a desert Autobahn, past finished cars and under signs, to the shop's exit |
+| `3-autobahn` | Scrolling drives you down a desert Autobahn, past finished cars and under signs, until dusk falls and you take the shop's exit |
 | `4-drop-off-tag` | Quote request that fills in a shop tag |
 
-Plain HTML, CSS and JavaScript. Shared photos, clips and the quote form script live in `assets/`. Only the 3D scripts for samples 1 and 3 have a build step: edit them in `src/`, then run `npm install && npm run build` to update `assets/booth.js` and `assets/road.js`.
+Plain HTML, CSS and JavaScript. Shared photos, clips and the quote form script live in `assets/`. Only the 3D scripts for samples 1 and 3 have a build step: edit them in `src/`, then run `npm install && npm run build` to update `assets/booth.js` and `assets/road.js`. The recolorable cars in sample 1 (`assets/try/`) come from `python3 tools/wheel_layers.py`.
 
 - Preview: `python3 -m http.server`, then open http://localhost:8000 (sample 3 shows photos instead of the 3D drive if you open the file straight from disk)
 - Single-file copies to email or present: `python3 tools/standalone.py OUTPUT_DIR`

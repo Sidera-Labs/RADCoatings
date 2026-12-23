@@ -26,9 +26,9 @@ img,video{display:block;max-width:100%;height:auto}a{color:inherit}button,input,
 
 /* booth: a sticky set the first six screens scroll over */
 .booth{position:relative;color:var(--on-wall)}
-.set{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(90% 60% at 50% 88%,rgb(255 255 255/.24),transparent 70%),linear-gradient(rgb(0 0 0/.16),transparent 45%),var(--wall)}
+.set{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(90% 60% at 60% 88%,rgb(255 255 255/.18),transparent 70%),linear-gradient(rgb(0 0 0/.16),transparent 45%),var(--wall)}
 .set canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}.set canvas.held{cursor:grabbing}.set canvas:focus-visible{outline-offset:-6px}
-.powder-name{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);font-weight:800;line-height:.8;letter-spacing:-.06em;white-space:nowrap;color:#fff;opacity:1;user-select:none;pointer-events:none}
+.powder-name{position:absolute;left:calc(var(--gut) - .05em);bottom:calc(var(--bench,190px) + 14px);transform-origin:0 100%;padding-bottom:.1em;font-weight:800;line-height:.86;letter-spacing:-.06em;white-space:nowrap;color:var(--on-set);user-select:none;pointer-events:none}.powder-name span{display:block}
 .flat .set{background:var(--wall) url(../assets/cutouts/bronze-wheel.webp) center 38%/auto 56% no-repeat}.flat canvas,.flat .powder-name,.flat .hint{display:none}
 .over{position:relative;margin-top:-100vh;margin-top:-100svh;pointer-events:none}.over a,.over button,.over label,.over fieldset{pointer-events:auto}
 .screen{height:100vh;height:100svh;position:relative}
@@ -42,7 +42,7 @@ img,video{display:block;max-width:100%;height:auto}a{color:inherit}button,input,
 /* workbench of controls under the wheel */
 .bench{background:#fff;color:var(--ink);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:end;gap:22px clamp(24px,3vw,52px);padding:18px var(--gut) 20px}
 fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:15px;font-weight:600;margin-bottom:9px}legend b{font-weight:600;color:#6a6a6a;margin-left:6px}
-.powders{grid-column:1/4}.bench .go{grid-column:4;grid-row:1/3;align-self:end;min-height:60px;min-width:190px;padding:0 26px;font-size:19px;line-height:1.2;justify-content:center;align-items:center;background:var(--powder);color:#fff;text-shadow:0 1px 2px rgb(0 0 0/.35)}.bench .go:hover{filter:brightness(.92)}
+.powders{grid-column:1/4}.bench .go{grid-column:4;grid-row:1/3;align-self:end;min-height:60px;min-width:190px;padding:0 26px;font-size:19px;line-height:1.2;justify-content:center;align-items:center;background:var(--powder);color:var(--on-powder)}.bench .go:hover{filter:brightness(.92)}
 .chips{display:flex;gap:7px}
 .chip{position:relative;flex:1 1 0;max-width:86px;height:58px;padding:0;border:0;border-radius:5px;cursor:pointer;background:linear-gradient(115deg,rgb(255 255 255/.5),transparent 34%,transparent 62%,rgb(0 0 0/.2)),var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.12);transition:transform .18s}
 .chip::before{content:"";position:absolute;top:7px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;box-shadow:inset 0 1px 2px rgb(0 0 0/.45)}
@@ -57,13 +57,19 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:15px;font-weight
 .ticks{position:fixed;left:var(--gut);bottom:32px;display:flex;gap:22px;font-weight:600;color:var(--on-wall);opacity:0;visibility:hidden;transition:opacity .25s;z-index:3}
 .running .ticks{opacity:1;visibility:visible}.ticks li{opacity:.55}.ticks li.on{opacity:1;box-shadow:0 5px 0 -2px currentColor}
 
-/* finished cars, each on a set in its own wheel color */
+/* the same powder on real cars */
+.try{background:radial-gradient(70% 50% at 50% 74%,rgb(255 255 255/.26),transparent 70%),var(--set);color:var(--on-set);min-height:100vh;min-height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:clip}
+.try-head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px 60px;align-items:end;padding:clamp(56px,8vh,90px) var(--gut) 0}.try-head p{font-size:19px;max-width:27em}
+.lineup{display:grid;align-items:end;justify-items:center;padding:20px var(--gut) 10px}.ride{grid-area:1/1;position:relative;width:min(100%,1180px,108vh)}.ride[hidden]{display:none}.ride img{width:100%}.ride img+img{position:absolute;inset:0;filter:url(#tint)}
+.try-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px clamp(24px,3vw,52px);align-items:end;background:#fff;color:var(--ink);padding:26px var(--gut) 24px}.try-bar .btn{background:var(--powder);color:var(--on-powder);min-height:60px}.try-bar .btn:hover{filter:brightness(.92)}
+/* finished work */
 .cars{display:grid;grid-template-columns:repeat(12,1fr)}
 .car{position:relative;grid-column:span 4;height:clamp(360px,33vw,520px);overflow:hidden;color:var(--t,#fff);background:radial-gradient(80% 50% at 50% 92%,rgb(255 255 255/.3),transparent 70%),linear-gradient(rgb(0 0 0/.12),transparent 50%),var(--b);border:0;padding:0;text-align:left;cursor:pointer;display:block}
 .car.big{grid-column:span 7;height:clamp(420px,44vw,700px)}.car.mid{grid-column:span 5;height:clamp(420px,44vw,700px)}
 .car strong{position:absolute;left:var(--gut);top:28px;font-size:clamp(24px,2.3vw,36px);letter-spacing:-.03em;line-height:1.05}.car strong span{display:block;font-weight:500;opacity:.9}
 .car em{position:absolute;right:var(--gut);top:32px;font-style:normal;font-weight:600;text-decoration:underline;text-underline-offset:5px;opacity:0;transition:opacity .2s}.car:hover em,.car:focus-visible em{opacity:1}
 .car img{position:absolute;left:50%;bottom:4%;width:92%;max-width:none;transform:translateX(-50%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}.car:hover img{transform:translateX(-50%) scale(1.035)}.car:focus-visible{outline-offset:-6px}
+.car.photo.photo img{inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--p,50% 50%);transform:none}.car.photo.photo:hover img{transform:scale(1.035)}.car.photo strong{z-index:1;color:#fff}.car.photo em{z-index:1;color:#fff}.car.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(0 0 0/.55),transparent 42%)}
 .car.big img{width:88%}.car.mid img{width:104%;left:54%}
 
 /* clips from the shop */
@@ -79,30 +85,34 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:15px;font-weight
 /* quote: the wheel you built, handed to the shop */
 .quote{background:radial-gradient(60% 50% at 24% 62%,rgb(255 255 255/.26),transparent 70%),var(--set);color:var(--on-set);transition:background-color .5s}
 .quote-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(28px,5vw,90px);padding:clamp(64px,8vw,120px) var(--gut)}
-.card{display:flex;flex-direction:column}.card img{width:min(100%,540px);aspect-ratio:1;margin:8px auto 0}
+.card{display:flex;flex-direction:column}.card img{width:min(100%,540px);aspect-ratio:1;margin:8px auto 0;-webkit-mask:linear-gradient(90deg,#000 84%,transparent);mask:linear-gradient(90deg,#000 84%,transparent)}
 .spec{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:14px 20px}.spec dt{opacity:.85}.spec dd{font-weight:700;font-size:19px}
 .quote form{background:#fff;color:var(--ink);border-radius:8px;padding:clamp(22px,3vw,44px);display:grid;grid-template-columns:1fr 1fr;gap:20px;align-content:start}.full{grid-column:1/-1}
 .quote form>label{font-weight:600}.quote input:not([type=radio]),.quote textarea{display:block;width:100%;margin-top:7px;padding:13px 14px;border:1.5px solid #8a8a8a;border-radius:6px;background:#fff;font-weight:400}.quote input:focus,.quote textarea:focus{outline:3px solid #2060ff;outline-offset:0;border-color:#2060ff}
 .ways{display:grid;gap:0}.ways legend{font-size:17px}.ways label{display:grid;grid-template-columns:24px 1fr auto;gap:2px 12px;padding:14px 0;border-top:1.5px solid #d6d6d6;cursor:pointer}.ways label:last-child{border-bottom:1.5px solid #d6d6d6}.ways input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--ink)}.ways b{font-weight:700}.ways i{font-style:normal;font-weight:600;white-space:nowrap}.ways span{grid-column:2/4;color:#555;font-size:16px}
 .quote-out pre{white-space:pre-wrap;font:inherit;background:#f1f1f1;border-radius:6px;padding:16px;margin:12px 0}.quote-out div{display:flex;gap:10px;flex-wrap:wrap}.quote-out .copy{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.copy-link{align-self:start;margin-top:22px;background:none;border:0;padding:8px 0;font-weight:700;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
 .direct{display:flex;gap:10px 40px;flex-wrap:wrap;margin-top:auto;padding-top:28px;font-weight:600;font-size:19px}
 footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px var(--gut);background:#141414;color:#fff}footer img{width:96px;margin-right:auto}
 
+@media(min-width:761px) and (max-width:1420px){.bench{column-gap:26px}.bench .opts{gap:4px 13px;flex-wrap:nowrap;font-size:16px}.bench .go{min-width:0;font-size:17px;padding-inline:18px}}
+@media(min-width:761px) and (max-width:1120px){.bench{grid-template-columns:auto auto}.powders,.bench .go{grid-column:1/-1;grid-row:auto}.bench .go{grid-column:2;justify-self:end}}
 @media(max-width:1100px){.bench .go{min-width:150px;font-size:17px;padding-inline:18px}.spec{grid-template-columns:auto auto}}
 @media(max-width:760px){
   body{font-size:16px}.top{gap:14px;padding-block:12px}.top nav{display:none}.top .tel{margin-left:auto}.top img{width:84px}
-  .open h1{top:70px;font-size:18px;max-width:none;line-height:1.25}.hint{display:none}.powder-name{top:33%}
+  .open h1{top:70px;font-size:18px;max-width:none;line-height:1.25}.hint{display:none}.powder-name{bottom:auto;top:122px}.powder-name span{display:inline}
   .bench{grid-template-columns:1fr;gap:9px;padding:14px var(--gut) 14px}.powders,.bench .go{grid-column:1;grid-row:auto}.bench .go{min-height:50px;padding:0 18px;align-items:center;justify-content:center}
-  .chips{overflow-x:auto;padding:12px var(--gut) 12px;margin:-12px calc(var(--gut)*-1) -6px;scrollbar-width:none}.chip{flex:0 0 44px;height:52px}legend{font-size:14px;margin-bottom:4px}.bench fieldset:not(.powders) legend{float:left;width:58px;margin:0;line-height:32px;width:50px}.opts{flex-wrap:nowrap;overflow-x:auto;gap:18px;scrollbar-width:none;padding-bottom:4px;white-space:nowrap}
+  .chips{overflow-x:auto;padding:12px var(--gut) 12px;margin:-12px calc(var(--gut)*-1) -6px;scrollbar-width:none}.chip{flex:0 0 44px;height:52px}legend{font-size:14px;margin-bottom:4px}.bench fieldset:not(.powders) legend{float:left;width:58px;margin:0;line-height:32px;width:50px}.opts{flex-wrap:nowrap;overflow-x:auto;gap:14px;scrollbar-width:none;padding-bottom:4px;white-space:nowrap}
   .step{align-items:flex-end;padding-bottom:76px}.step div{width:100%}.step h2{font-size:44px}.step p{margin-top:12px;font-size:17px}.step .btn{margin-top:16px}.ticks{bottom:24px;gap:16px;font-size:15px}
-  .cars{grid-template-columns:1fr}.car,.car.big,.car.mid{grid-column:1;height:78vw}.car em{opacity:1;top:auto;bottom:14px;display:none}.car img,.car.big img{width:104%}.car.mid img{width:82%;left:55%}.car strong{top:20px}
+  .cars{grid-template-columns:1fr}.car,.car.big,.car.mid{grid-column:1;height:78vw}.car em{opacity:1;top:auto;bottom:14px;display:none}.car img,.car.big img{width:104%}.car strong{top:20px}
   .clips-head,.about,.quote-in{grid-template-columns:1fr}.clips{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.clips figure{flex:0 0 72vw;scroll-snap-align:start}
-  .about>img{min-height:0;aspect-ratio:1}.merch{display:flex;overflow-x:auto;margin-right:0}.merch a{flex:0 0 44vw}.quote form{grid-template-columns:1fr;margin-inline:calc(var(--gut)*-.4)}.ways label{grid-template-columns:24px 1fr}.ways i,.ways span{grid-column:2}
+  .about>img{min-height:0;aspect-ratio:1}.try-head,.try-bar{grid-template-columns:1fr}.try{min-height:0}.try-bar{gap:14px}.lineup{padding:44px 0 30px}.ride{width:112vw;margin-inline:-6vw}.merch{display:flex;overflow-x:auto;margin-right:0}.merch a{flex:0 0 44vw}.quote form{grid-template-columns:1fr;margin-inline:calc(var(--gut)*-.4)}.ways label{grid-template-columns:24px 1fr}.ways i,.ways span{grid-column:2}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="tint" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0 1"/><feFuncG type="table" tableValues="0 1"/><feFuncB type="table" tableValues="0 1"/></feComponentTransfer></filter></svg>
 <a class="skip" href="#quote">Skip to the quote form</a>
 
 <div class="booth" id="top">
@@ -113,7 +123,7 @@ footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px
   <div class="over">
     <section class="screen open">
       <header class="top"><a href="#top"><img src="../assets/logo.webp" alt="RÄD Coatings" width="900" height="471"></a>
-        <nav aria-label="Main"><a href="#how">How it works</a><a href="#work">Our work</a><a href="#about">About</a><a href="#merch">Merch</a></nav><a class="tel" href="tel:+14804686068">480-468-6068</a></header>
+        <nav aria-label="Main"><a href="#how">How it works</a><a href="#try">On a car</a><a href="#work">Our work</a><a href="#about">About</a><a href="#merch">Merch</a></nav><a class="tel" href="tel:+14804686068">480-468-6068</a></header>
       <h1>Custom powder coated wheels in Mesa, Arizona. See yours before we spray it.</h1>
       <p class="hint">Drag to spin</p>
       <div class="bench">
@@ -134,13 +144,21 @@ footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px
 </div>
 
 <main>
-<section class="cars" id="work" aria-label="Finished cars. Choose one to try its color in the booth.">
-  <button class="car big" data-load="Gold" style="--b:#cfa351;--t:#141414"><strong>Porsche 911<span>Gold</span></strong><em>Try this color</em><img src="../assets/cars/porsche-gold.webp" alt="Black Porsche 911 on gold wheels" width="1540" height="788" loading="lazy"></button>
-  <button class="car mid" data-load="Hot pink" style="--b:#f2608f;--t:#141414"><strong>BMW X5<span>Hot pink</span></strong><em>Try this color</em><img src="../assets/cars/bmw-x5-pink.webp" alt="Grey BMW X5 on hot pink wheels" width="1440" height="971" loading="lazy"></button>
-  <button class="car" data-load="Lime" style="--b:#b5dc45;--t:#141414"><strong>Audi A3<span>Lime</span></strong><em>Try this color</em><img src="../assets/cars/audi-lime.webp" alt="Grey Audi A3 on lime wheels" width="1540" height="831" loading="lazy"></button>
-  <button class="car" data-load="Bronze" style="--b:#94633a"><strong>BMW M3<span>Bronze</span></strong><em>Try this color</em><img src="../assets/cars/m3-bronze.webp" alt="White BMW M3 on bronze wheels" width="1530" height="734" loading="lazy"></button>
-  <button class="car" data-load="Black" style="--b:#4a4d52"><strong>Lexus LC<span>Black</span></strong><em>Try this color</em><img src="../assets/cars/lexus-black.webp" alt="White Lexus LC on black wheels" width="1540" height="878" loading="lazy"></button>
+<section class="try" id="try" aria-labelledby="try-t">
+  <div class="try-head"><h2 id="try-t">Now see it on a car</h2><p>These are cars we've coated, with the wheels recolored on screen. Pick a powder and watch them change.</p></div>
+  <div class="lineup"><div class="ride" data-car="porsche-gold"><img src="../assets/try/porsche-gold.webp" alt="Black Porsche 911 with its wheels in the powder you picked" width="1540" height="788" loading="lazy"><img src="../assets/try/porsche-gold-wheels.webp" alt="" width="1540" height="788" loading="lazy"></div><div class="ride" data-car="bmw-x5-pink" hidden><img src="../assets/try/bmw-x5-pink.webp" alt="Grey BMW X5 with its wheels in the powder you picked" width="1440" height="971" loading="lazy"><img src="../assets/try/bmw-x5-pink-wheels.webp" alt="" width="1440" height="971" loading="lazy"></div><div class="ride" data-car="audi-lime" hidden><img src="../assets/try/audi-lime.webp" alt="Grey Audi A3 with its wheels in the powder you picked" width="1540" height="831" loading="lazy"><img src="../assets/try/audi-lime-wheels.webp" alt="" width="1540" height="831" loading="lazy"></div></div>
+  <div class="try-bar"><fieldset><legend>Car</legend><div class="opts"><label><input type="radio" name="car" value="porsche-gold" checked>Porsche 911</label><label><input type="radio" name="car" value="bmw-x5-pink">BMW X5</label><label><input type="radio" name="car" value="audi-lime">Audi A3</label></div></fieldset>
+    <fieldset><legend>Powder <b class="pick-words"></b></legend><div class="chips"></div></fieldset><a class="btn" href="#quote">Get a quote on this one</a></div>
 </section>
+
+<section class="cars" id="work" aria-label="Finished work. Choose one to try its color in the booth.">
+  <button class="car big" data-load="Bronze" style="--b:#94633a"><strong>BMW M3<span>Bronze</span></strong><em>Try this color</em><img src="../assets/cars/m3-bronze.webp" alt="White BMW M3 on bronze wheels" width="1530" height="734" loading="lazy"></button>
+  <button class="car mid photo" data-load="Purple" style="--p:50% 70%"><strong>Six-spoke set<span>Purple</span></strong><em>Try this color</em><img src="../assets/photos/purple-set.webp" alt="Four purple six-spoke wheels in a row" width="1125" height="1500" loading="lazy"></button>
+  <button class="car photo" data-load="Race red" style="--p:50% 60%"><strong>Deep dish set<span>Red</span></strong><em>Try this color</em><img src="../assets/photos/red-set.webp" alt="Deep dish wheels in metallic red" width="1500" height="1125" loading="lazy"></button>
+  <button class="car" data-load="Black" style="--b:#4a4d52"><strong>Lexus LC<span>Black</span></strong><em>Try this color</em><img src="../assets/cars/lexus-black.webp" alt="White Lexus LC on black wheels" width="1540" height="878" loading="lazy"></button>
+  <button class="car photo" data-load="Gold" style="--p:50% 48%"><strong>Porsche 911<span>Gold</span></strong><em>Try this color</em><img src="../assets/photos/porsche-gold-wheel.webp" alt="Gold wheel on a Porsche 911" width="1125" height="1500" loading="lazy"></button>
+</section>
+
 
 <section aria-labelledby="clips-t">
   <div class="clips-head"><h2 id="clips-t">The real thing, on camera</h2><p>Powder going on, then what it looks like in the sun. Thousands of color combinations are possible, on wheels and almost any other metal part.</p></div>
@@ -167,7 +185,7 @@ footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px
 </div>
 
 <section class="quote" id="quote"><div class="quote-in">
-  <div class="card"><h2>Your wheel, ready to quote</h2><img class="card-wheel" src="../assets/cutouts/bronze-wheel.webp" alt="The wheel you designed" width="900" height="900"><dl class="spec"></dl>
+  <div class="card"><h2>Your wheel, ready to quote</h2><img class="card-wheel" src="../assets/cutouts/bronze-wheel.webp" alt="The wheel you designed" width="900" height="900"><dl class="spec"></dl><button type="button" class="copy-link">Copy a link to this wheel</button>
     <div class="direct"><a href="tel:+14804686068">480-468-6068</a><a href="https://www.google.com/maps/search/?api=1&query=935+E+Lehi+Rd+Mesa+AZ+85203">935 E Lehi Rd, Mesa</a></div></div>
   <form data-quote>
     <label>Name<input data-line="Name" autocomplete="name" required></label>
@@ -178,7 +196,7 @@ footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px
       <label><input type="radio" name="bring" data-line="Bringing" value="Wheels with tires on"><b>Wheels with tires on</b><i>Ready to bolt on</i><span>We take the tires off, then remount and balance them.</span></label>
       <label><input type="radio" name="bring" data-line="Bringing" value="The whole car"><b>The whole car</b><i>Typically 2 to 3 days</i><span>We do the lifting, the tires and the coating.</span></label>
     </fieldset>
-    <label class="full">Anything else?<textarea data-line="Notes" rows="2" placeholder="Curb rash, wheel size, when you need it"></textarea></label>
+    <label class="full">Anything else?<textarea data-line="Notes" rows="2" placeholder="Curb rash, wheel size, when you need it"></textarea></label><input type="hidden" id="f-link" data-line="See it">
     <button class="btn full">Write my text</button>
     <div class="quote-out full" hidden tabindex="-1"><strong>Your message is ready. Send it with a photo of the wheels.</strong><pre></pre><div><a class="btn open-sms" href="sms:+14804686068">Open in Messages</a><button type="button" class="btn copy">Copy message</button></div></div>
   </form>

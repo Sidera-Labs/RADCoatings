@@ -144,7 +144,7 @@ export function createStage(canvas, { cap, onSpin } = {}) {
   const nudge = d => { st.vel += d; onSpin?.(); };
 
   function draw(now) {
-    const c = pivot, dist = 6.6 / st.zoom, asp = W / H;
+    const c = pivot, dist = 6.6 / (st.zoom * (tire.visible ? .77 : 1)), asp = W / H;
     c.rotation.y = st.yaw + st.turn + enter;
     c.position.y = tire.visible ? 1.235 : 1.004;
     wheel.rotation.z = st.roll ?? 0;
@@ -178,8 +178,8 @@ export function createStage(canvas, { cap, onSpin } = {}) {
   return {
     setStyle, setPowder, setStory, frame, nudge, state: st,
     setTire(on) { tire.visible = on; dirty = true; },
-    snapshot(w = 900, h = 900) { // current wheel on a transparent square, for the quote card
-      const keep = { ...st }, [ow, oh] = [W, H]; Object.assign(st, { offX: -.05, offY: 0, zoom: .96, tilt: .02, yaw: -.62, turn: 0 }); const en = enter; enter = 0; W = w; H = h;
+    snapshot(w = 900, h = 900, view = {}) { // current wheel on a transparent square, for the quote card
+      const keep = { ...st }, [ow, oh] = [W, H]; Object.assign(st, { offX: -.05, offY: 0, zoom: .96, tilt: .02, yaw: -.62, turn: 0, roll: 0, ...view }); const en = enter; enter = 0; W = w; H = h;
       const s = story; if (s) setStory(0);
       renderer.setPixelRatio(1); renderer.setSize(w, h, false); draw(0); const url = canvas.toDataURL('image/webp', .9);
       W = ow; H = oh; enter = en; Object.assign(st, keep); if (s) setStory(s); resize(); draw(performance.now()); return url;
