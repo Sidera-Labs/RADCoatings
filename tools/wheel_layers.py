@@ -42,3 +42,24 @@ for name, ((h0, h1), smin, vmin, spots) in CARS.items():
     base = np.dstack([rgb * (1 - k) + grey * k, a[..., 3]])
     Image.fromarray((base * 255).round().astype('uint8')).save(root / 'try' / f'{name}.webp', quality=86, method=6)
     print(name, im.size, round(float((alpha > .5).mean()), 3), [p.stat().st_size // 1024 for p in sorted((root / 'try').glob(name + '*'))])
+
+# The M3's bronze spokes sit in front of near-black gaps, so the whole wheel face can be tinted: black stays black.
+# Only the brake parts and the hub cap, which are wide neutral areas, are left out.
+def m3():
+    im = Image.open(root / 'cars' / 'm3-bronze.webp').convert('RGBA'); k = 4
+    a = np.asarray(im).astype(float) / 255; rgb = a[..., :3]; mx, mn = rgb.max(2), rgb.min(2); sat = (mx - mn) / np.maximum(mx, 1e-6)
+    zone = np.zeros(mx.shape)
+    for cx, cy, rx, ry, deg in [(849.5, 443, 116.5, 170, -2), (1432, 387, 24.5, 79, 3)]:
+        e = Image.new('L', (im.width * k // 2, im.height * k // 2), 0); ImageDraw.Draw(e).ellipse([(cx - rx) * 2, (cy - ry) * 2, (cx + rx) * 2, (cy + ry) * 2], fill=255)
+        zone = np.maximum(zone, np.asarray(e.rotate(deg, center=(cx * 2, cy * 2)).filter(ImageFilter.GaussianBlur(1.6)).resize(im.size, Image.LANCZOS)) / 255)
+    pic = lambda m: Image.fromarray((m * 255).astype('uint8')); arr = lambda i: np.asarray(i) / 255
+    brake = arr(pic((sat < .33) & (mx > .24)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(1.2)))
+    hub = Image.new('L', im.size, 0); ImageDraw.Draw(hub).ellipse([809, 412, 846, 460], fill=255); brake = np.maximum(brake, arr(hub.filter(ImageFilter.GaussianBlur(1))))
+    yy, xx = np.mgrid[:im.height, :im.width]; brake *= ((xx - 849) / 92) ** 2 + ((yy - 443) / 136) ** 2 < 1  # never on the rim itself
+    alpha = zone * (1 - brake) * a[..., 3]; lum = rgb @ [.4, .45, .15]
+    soft = arr(pic(np.clip(lum, 0, 1)).filter(ImageFilter.MedianFilter(3))); lum = lum * .4 + soft * .6
+    mid = np.median(lum[(alpha > .8) & (sat > .5) & (mx > .3)]); shade = np.clip(.58 * (lum / mid) ** 1.05, 0, 1)
+    Image.fromarray((np.dstack([shade] * 3 + [alpha]) * 255).round().astype('uint8')).save(root / 'try' / 'm3-bronze-wheels.webp', quality=90, method=6)
+    im.save(root / 'try' / 'm3-bronze.webp', quality=86, method=6); print('m3-bronze', im.size, round(float((alpha > .5).mean()), 3))
+
+m3()

@@ -4,14 +4,16 @@ import cap from '../assets/logo-mark.webp';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const POWDERS = [
-  ['Race red', '#c1101d', 'candy'], ['Orange', '#ec5410', 'gloss'], ['Gold', '#b58227', 'metallic'], ['Lime', '#a2da14', 'gloss'],
+  ['Candy red', '#c1101d', 'candy'], ['Orange', '#ec5410', 'gloss'], ['Gold', '#b58227', 'metallic'], ['Lime', '#a2da14', 'gloss'],
   ['Teal', '#0b8c8a', 'metallic'], ['Blue', '#124bc4', 'candy'], ['Purple', '#74109b', 'candy'], ['Hot pink', '#ee1f6b', 'gloss'],
   ['Bronze', '#7b4c26', 'metallic'], ['Gunmetal', '#4b5056', 'metallic'], ['Black', '#0f0f11', 'gloss'], ['Silver', '#b6babd', 'metallic'], ['White', '#efeeea', 'gloss'],
 ];
 const STYLE_NAMES = { mesh: 'Mesh', split: 'Split spoke', five: 'Five spoke', six: 'Six spoke', ten: 'Ten spoke' };
 const LIPS = { match: 'Same color', polished: 'Polished', black: 'Black', gold: 'Gold' };
-const pick = { style: 'mesh', name: 'Race red', color: '#c1101d', finish: 'candy', lip: 'match' };
+const pick = { style: 'mesh', name: 'Candy red', color: '#c1101d', finish: 'candy', lip: 'match' };
 const FINISHES = ['gloss', 'satin', 'textured', 'metallic', 'candy'], SHINE = { gloss: .85, satin: .4, textured: .22, metallic: .7, candy: .8 };
+// Finished jobs in the rack. Some carry a powder Riley has named in a post, which loads under its own name.
+const jobs = $$('.rack li'), rack = $('.rack');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ownFinish = false;
 
@@ -39,8 +41,8 @@ const linkTo = () => { const u = new URL(location.href); u.hash = ''; u.search =
 const fromLink = () => {
   const [style, color, finish, lip] = (new URLSearchParams(location.search).get('wheel') || '').split('-');
   if (!STYLE_NAMES[style] || !/^[0-9a-f]{6}$/i.test(color) || !FINISHES.includes(finish) || !LIPS[lip]) return {};
-  const known = POWDERS.find(p => p[1] === '#' + color.toLowerCase()); ownFinish = true;
-  return { style, color: '#' + color.toLowerCase(), finish, lip, name: known ? known[0] : 'Your color' };
+  const hex = '#' + color.toLowerCase(), known = POWDERS.find(p => p[1] === hex)?.[0] || jobs.find(j => j.dataset.color === hex)?.dataset.job; ownFinish = true;
+  return { style, color: '#' + color.toLowerCase(), finish, lip, name: known || 'Your color' };
 };
 // Tints the grey wheel layer on the car photos: shadows stay dark, the middle tone is the powder, highlights go toward white.
 let tint = null, tintRun = 0;
@@ -59,7 +61,7 @@ const paint = () => {
   for (const [k, sel] of [['finish', '[name=finish]'], ['style', '[name=style]'], ['lip', '[name=lip]']]) for (const i of $$(sel)) i.checked = i.value === pick[k];
   for (const e of $$('.pick-words')) e.textContent = words(); for (const e of $$('.own input')) e.value = pick.color;
   $('#f-color').value = words() + (pick.lip === 'match' ? '' : `, ${LIPS[pick.lip].toLowerCase()} lip`); $('#f-style').value = STYLE_NAMES[pick.style];
-  if (location.protocol !== 'file:') { $('#f-link').value = linkTo(); if (touched) history.replaceState(null, '', linkTo()); }
+  syncJob(); if (location.protocol !== 'file:') { $('#f-link').value = linkTo(); if (touched) history.replaceState(null, '', linkTo()); }
   $('.spec').innerHTML = `<div><dt>Powder</dt><dd>${pick.name}</dd></div><div><dt>Finish</dt><dd>${pick.finish[0].toUpperCase() + pick.finish.slice(1)}</dd></div><div><dt>Lip</dt><dd>${LIPS[pick.lip]}</dd></div><div><dt>Closest style</dt><dd>${STYLE_NAMES[pick.style]}</dd></div>`;
 };
 const choose = (o, anim = true) => {
@@ -76,7 +78,37 @@ for (const row of $$('.chips')) {
 }
 for (const i of $$('.bench input[type=radio]')) i.addEventListener('change', () => { if (i.name === 'finish') ownFinish = true; choose({ [i.name]: i.value }); });
 $('#tire').addEventListener('change', e => { stage?.setTire(e.target.checked); });
-for (const b of $$('[data-load]')) b.addEventListener('click', () => { const p = POWDERS.find(p => p[0] === b.dataset.load); choose({ name: p[0], color: p[1], finish: b.dataset.finish || p[2], lip: 'match' }); scrollTo({ top: 0, behavior: 'smooth' }); });
+
+// The rack: one job open at a time. Click, tap or use the arrow keys.
+let open = -1;
+const strip = () => innerWidth <= 760, band = $('.band');
+band.innerHTML = jobs.map(j => `<i style="--c:${j.dataset.color}"></i>`).join('');
+const show = (n, scroll = true) => {
+  if (n === open) return; open = n;
+  jobs.forEach((j, i) => { const on = i === n, b = $('.see', j); j.classList.toggle('on', on); b.setAttribute('aria-expanded', on); b.tabIndex = on ? 0 : -1; band.children[i].classList.toggle('on', on); });
+  if (scroll && strip()) rack.scrollTo({ left: jobs[n].offsetLeft - jobs[0].offsetLeft, behavior: 'instant' });
+};
+jobs.forEach((j, n) => {
+  $('.see', j).addEventListener('click', () => show(n));
+  $('.load', j).addEventListener('click', () => { const d = j.dataset; choose({ name: d.job, color: d.color, finish: d.finish, lip: 'match' }); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); });
+});
+rack.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d || !e.target.matches('.see')) return; e.preventDefault(); const n = (open + d + jobs.length) % jobs.length; show(n); $('.see', jobs[n]).focus({ preventScroll: true }); });
+rack.addEventListener('scroll', () => { if (strip()) show(Math.max(0, Math.min(jobs.length - 1, Math.round((rack.scrollLeft) / (jobs[1].offsetLeft - jobs[0].offsetLeft)))), false); }, { passive: true });
+band.addEventListener('click', e => { const b = band.getBoundingClientRect(); show(Math.min(jobs.length - 1, Math.floor((e.clientX - b.left) / b.width * jobs.length))); });
+// The job that best matches the wheel on screen: same named powder first, then the same chip.
+const chipOf = () => (jobs.find(j => j.dataset.job === pick.name)?.dataset.chip) || pick.name;
+const fits = j => j && j.dataset.job === pick.name && j.dataset.finish === pick.finish;
+const match = () => { if (fits(jobs[open])) return jobs[open]; const same = jobs.filter(j => j.dataset.chip === chipOf()); return same.find(fits) || same.find(j => j.dataset.job === pick.name) || same[0]; };
+const proof = $('.proof'), syncJob = () => {
+  const j = match(); proof.hidden = !j; if (!j) return;
+  if (!strip()) $('img', proof).src = $('img', j).getAttribute('src'); $('img', proof).style.objectPosition = getComputedStyle(j).getPropertyValue('--f') + ' 60%'; $('b', proof).textContent = $('strong', j).textContent; if (touched) show(jobs.indexOf(j));
+};
+
+// Powder that bakes: each part starts raw, heats up once as it comes into view, and can be switched by hand after that.
+const ovens = $$('.oven'), bake = (b, on) => { b.classList.toggle('baked', on); b.setAttribute('aria-pressed', on); $('.state span', b).textContent = on ? 'baked' : 'before the oven'; };
+for (const b of ovens) b.addEventListener('click', () => { b.done = true; bake(b, !b.classList.contains('baked')); });
+const oven = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { oven.unobserve(e.target); const b = e.target, wait = strip() ? 700 : 600 + ovens.indexOf(b) * 420; setTimeout(() => { if (!b.done) bake(b, true); }, wait); } }, { threshold: .55 });
+if (!calm) ovens.forEach(b => oven.observe(b));
 
 // Scroll story: one screen per step after the first.
 const WALLS = [null, '#8b8880', '#aab3b8', '#3b4246', '#2a0f06', null].map(h => h && rgb(h)), INK = '#fff';
@@ -113,5 +145,5 @@ $('.set canvas').addEventListener('keydown', e => { const d = { ArrowLeft: -.06,
 for (const i of $$('[name=car]')) i.addEventListener('change', () => { for (const c of $$('.ride')) c.hidden = c.dataset.car !== i.value; });
 $('.copy-link').addEventListener('click', async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(linkTo()); b.textContent = 'Link copied'; } catch { prompt('Copy this link', linkTo()); } setTimeout(() => { b.textContent = 'Copy a link to this wheel'; }, 2500); });
 if (location.protocol === 'file:') $('.copy-link').hidden = true;
-measure(); choose(fromLink(), false);
+show(jobs.findIndex(j => $('img', j).src.includes('porsche-gold'))); measure(); choose(fromLink(), false);
 document.fonts.ready.then(() => { measure(); fit(); story(); });
