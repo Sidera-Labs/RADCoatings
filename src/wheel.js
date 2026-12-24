@@ -29,9 +29,9 @@ const lathe = (pts, round = 3, seg = 160) => {
 };
 
 // Sweeps a soft-edged bar along a path in polar coordinates.
-const bar = ({ r0, r1, a0, da = 0, width, depth, face, steps = 36, sides = 32, square = 7 }) => {
+const bar = ({ r0, r1, a0, da = 0, width, depth, face, steps = 36, sides = 32, square = 7, turn = ease }) => {
   const pos = [], idx = [], at = t => {
-    const r = lerp(r0, r1, t), a = a0 + da * ease(t);
+    const r = lerp(r0, r1, t), a = a0 + da * turn(t);
     return [r * Math.cos(a), r * Math.sin(a), r];
   };
   for (let i = 0; i <= steps; i++) {
@@ -70,6 +70,13 @@ const hub = (r, z, depth, lugs = 5, flat = 0) => {
 const ring = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * TAU + Math.PI / 2)).flat();
 
 // hubZ: how far the center sits back from the lip. rimZ: where the spokes meet the rim.
+// A flat face with round windows cut through it, like an old telephone dial.
+const plate = (n, z, depth, at, hole) => {
+  const s = new THREE.Shape(); s.absarc(0, 0, .872, 0, TAU);
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + Math.PI / 2, h = new THREE.Path(); h.absarc(at * Math.cos(a), at * Math.sin(a), hole, 0, TAU, true); s.holes.push(h); }
+  return new THREE.ExtrudeGeometry(s, { depth: depth - .05, bevelThickness: .025, bevelSize: .022, bevelSegments: 6, curveSegments: 72 }).translate(0, 0, z - depth + .025);
+};
+
 export const STYLES = {
   mesh: { hubZ: .1, rimZ: .24, spokes: face => ring(10, a => [
     bar({ r0: .16, r1: .6, a0: a, width: curve([[0, .1], [.55, .07], [.8, .078], [1, .02]]), depth: () => .15, face }),
@@ -86,6 +93,15 @@ export const STYLES = {
   ten: { hubZ: .06, rimZ: .26, spokes: face => ring(10, a => [
     bar({ r0: .15, r1: .88, a0: a, width: curve([[0, .1], [.5, .085], [1, .125]]), depth: curve([[0, .2], [1, .12]]), face, square: 8 }),
   ]) },
+  twist: { hubZ: .1, rimZ: .24, spokes: face => ring(9, a => [
+    bar({ r0: .14, r1: .88, a0: a, da: -.62, width: curve([[0, .13], [.45, .1], [1, .19]]), depth: curve([[0, .2], [1, .12]]), face, square: 5 }),
+  ]) },
+  weave: { hubZ: .12, rimZ: .22, spokes: face => ring(16, a => [-1, 1].map(s =>
+    bar({ r0: .2, r1: .875, a0: a, da: s * TAU / 16, width: curve([[0, .05], [.4, .04], [1, .046]]), depth: () => .11, face, sides: 20, turn: t => Math.max(0, (t - .2) / .8) ** 1.2 }))) },
+  three: { hubZ: .12, rimZ: .2, spokes: face => ring(3, a => [
+    bar({ r0: .06, r1: .88, a0: a, width: curve([[0, .46], [.42, .29], [.7, .34], [1, .66]]), depth: curve([[0, .22], [1, .14]]), face, square: 7 }),
+  ]) },
+  dial: { hubZ: .2, rimZ: .2, spokes: () => [plate(5, .2, .13, .565, .25)] },
 };
 
 export function buildWheel(name) {

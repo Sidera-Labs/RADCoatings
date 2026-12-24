@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildWheel, tireGeometry } from './wheel.js';
 import { FINISH, RAW, powderMaterial, setSide, lerpSide } from './powder.js';
 
+const LIP = { black: ['#0c0c0d', 'gloss'], gold: ['#b88428', 'metallic'], bronze: ['#7a5733', 'metallic'], gunmetal: ['#4d5257', 'metallic'], white: ['#ecebe6', 'gloss'], red: ['#b5101c', 'gloss'] };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = t => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -90,7 +91,7 @@ export function createStage(canvas, { cap, onSpin } = {}) {
     const f = { color: p.color, ...FINISH[p.finish] };
     const c = new THREE.Color(p.color), hsl = c.getHSL({});
     if (p.finish === 'candy') f.color = '#' + c.setHSL(hsl.h, Math.min(1, hsl.s * 1.08), Math.min(hsl.l * 1.12, .62)).getHexString();
-    return { body: f, lip: p.lip === 'match' ? f : p.lip === 'polished' ? RAW.polished : { color: { black: '#0c0c0d', white: '#ecebe6', gold: '#b88428' }[p.lip], ...FINISH[p.lip === 'gold' ? 'metallic' : 'gloss'] } };
+    return { body: f, lip: p.lip === 'match' ? f : p.lip === 'polished' ? RAW.polished : { color: LIP[p.lip][0], ...FINISH[LIP[p.lip][1]] } };
   };
   const both = (side, s) => { setSide(bodyMat, side, s.body); setSide(lipMat, side, s.lip); };
 

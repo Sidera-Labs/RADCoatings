@@ -9,8 +9,8 @@ const POWDERS = [
   ['Canfield Blue', '#6f98ab', 'satin', ''], ['Illusion Blueberry', '#1a46c8', 'candy', 'PMB-6908'], ['Illusion Purple', '#9a1291', 'candy', 'PSB-4629'], ['Illusion Pink', '#e81e75', 'candy', 'PMS-11723'],
   ['Highland Bronze', '#7a5733', 'metallic', 'PMB-5860'], ['Kingsport Grey', '#4d5257', 'metallic', 'PMB-5027'], ['Ink Black', '#101012', 'gloss', 'PSS-0106'], ['Alien Silver', '#b9bdc0', 'metallic', 'PMS-2569'], ['Gloss White', '#f0efec', 'gloss', 'PSS-5690'],
 ];
-const STYLE_NAMES = { mesh: 'Mesh', split: 'Split spoke', five: 'Five spoke', six: 'Six spoke', ten: 'Ten spoke' };
-const LIPS = { match: 'Same color', polished: 'Polished', black: 'Black', gold: 'Gold' };
+const STYLE_NAMES = { mesh: 'Mesh', split: 'Split spoke', five: 'Five spoke', six: 'Six spoke', ten: 'Ten spoke', twist: 'Twisted spoke', weave: 'Basketweave', three: 'Three spoke', dial: 'Phone dial' };
+const LIPS = { match: 'Same color', polished: 'Polished', black: 'Black', gold: 'Gold', bronze: 'Bronze', gunmetal: 'Gunmetal', white: 'White', red: 'Red' };
 const pick = { style: 'mesh', name: 'Illusion Cherry', color: '#b30f22', finish: 'candy', lip: 'match' };
 const FINISHES = ['gloss', 'satin', 'textured', 'metallic', 'candy'], SHINE = { gloss: .85, satin: .4, textured: .22, metallic: .7, candy: .8 };
 // Finished jobs in the rack. Some carry a powder Riley has named in a post, which loads under its own name.
@@ -32,6 +32,19 @@ const backdrop = hex => {
   const c = rgb(hex), [h, s] = hsl(c), L = lum(c), grey = s < .16, green = h > 65 && h <= 205;
   if (L > .16) return rgb(green && !grey ? PLUM : NIGHT);
   return rgb(grey ? (L > .1 ? YELLOW : ORANGE) : h > 65 && h < 330 ? YELLOW : SKY);
+};
+// A lip in another color has to stand out too. If it would sink into the wall, the wall moves to a deeper or brighter
+// shade of itself, or another stripe behind a grey powder, but never so far that the powder drops under 3:1.
+const LIP_TONE = { black: '#0c0c0d', gold: '#b88428', bronze: '#7a5733', gunmetal: '#4d5257', white: '#ecebe6', red: '#b5101c' };
+const SHADES = [[SKY, '#2f9fd0'], [YELLOW, '#f0a800'], [ORANGE, '#f07a10'], [NIGHT, '#4a43e0'], [PLUM, '#a326d4']].map(p => p.map(rgb));
+const apart = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const wallFor = (hex, lip) => {
+  const home = backdrop(hex), P = rgb(hex), T = LIP_TONE[lip] && rgb(LIP_TONE[lip]); if (!T || apart(home, T) >= 2) return home;
+  let best = home; const grey = hsl(P)[1] < .16;
+  for (const [a, b] of SHADES.filter(s => grey || css(s[0]) === css(home))) for (let t = 0; t <= 1 && apart(best, T) < 3; t += .1) {
+    const c = mix(a, b, t); if (apart(c, P) >= 3.1 && apart(c, T) > apart(best, T) + .01) best = c;
+  }
+  return best;
 };
 // On the cars a black tire already frames the wheel, and the wall has to suit white, grey and black paint, so it is a middle tone.
 const carWall = hex => { const [h, s] = hsl(rgb(hex)); return rgb(s < .16 ? '#e2501a' : h <= 65 || h >= 320 ? '#0a7db0' : h <= 205 ? '#c8157f' : '#e2501a'); };
@@ -70,7 +83,7 @@ const tintTo = anim => {
   const go = now => { if (run !== tintRun) return; const t = Math.min(1, (now - t0) / 550); tint = mix(from, to, t); setTint(tint, tint[3]); if (t < 1) requestAnimationFrame(go); }; requestAnimationFrame(go);
 };
 const paint = () => {
-  bg = backdrop(pick.color); root.setProperty('--set', css(bg)); root.setProperty('--on-set', ink(bg));
+  bg = wallFor(pick.color, pick.lip); root.setProperty('--set', css(bg)); root.setProperty('--on-set', ink(bg));
   road = carWall(pick.color); root.setProperty('--road', css(road)); root.setProperty('--on-road', ink(road));
   WALLS[4] = lum(rgb(pick.color)) > .1 ? OVEN : HOT; // dark powders bake against the glow, so they don't vanish into the oven
   root.setProperty('--powder', pick.color); root.setProperty('--on-powder', ink(rgb(pick.color)));
@@ -78,6 +91,7 @@ const paint = () => {
   for (const b of $$('[data-powder]')) b.setAttribute('aria-pressed', b.dataset.powder === pick.name);
   for (const row of $$('.chips')) { const b = $('[aria-pressed=true]', row); if (b && row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - row.clientWidth / 2 + 22, behavior: calm ? 'auto' : 'smooth' }); }
   for (const [k, sel] of [['finish', '[name=finish]'], ['style', '[name=style]'], ['lip', '[name=lip]']]) for (const i of $$(sel)) i.checked = i.value === pick[k];
+  for (const row of $$('.bench .opts')) { const b = $('label:has(:checked)', row); if (b && row.scrollWidth > row.clientWidth) row.scrollTo({ left: row.scrollLeft + b.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - ($('.tire', row)?.offsetWidth ?? 0) - b.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' }); }
   for (const e of $$('.pick-words')) e.textContent = words(); for (const e of $$('.own input')) e.value = pick.color;
   if (!typed) $('#f-color').value = order() + (pick.lip === 'match' ? '' : `, ${LIPS[pick.lip].toLowerCase()} lip`); $('#f-style').value = STYLE_NAMES[pick.style];
   syncJob(); if (location.protocol !== 'file:') { $('#f-link').value = linkTo(); if (touched) history.replaceState(null, '', linkTo()); }

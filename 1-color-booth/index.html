@@ -27,6 +27,11 @@ img,video{display:block;max-width:100%;height:auto}a{color:inherit}button,input,
 
 main{background:#fff}.top :focus-visible,.step :focus-visible{outline-color:currentColor}
 
+/* iPhone Safari colors its own bars from whatever is pinned to the top and bottom of the screen, and would keep the first
+   wall color it saw. Two black strips, there from the start, hold both bars black. --edge is the room they take up. */
+:root{--edge:0px}.edge{display:none;position:fixed;left:0;right:0;height:12px;background-color:#000;pointer-events:none;z-index:2147483647}.edge.t{top:0}.edge.b{bottom:0}
+@supports (-webkit-touch-callout:none){:root{--edge:12px}.edge{display:block}}
+
 /* booth: a sticky set the first six screens scroll over */
 .booth{position:relative;color:var(--on-wall)}
 .set{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(90% 60% at 60% 88%,rgb(255 255 255/.18),transparent 70%),linear-gradient(rgb(0 0 0/.08),transparent 45%),linear-gradient(var(--wall),var(--wall))}
@@ -36,14 +41,14 @@ main{background:#fff}.top :focus-visible,.step :focus-visible{outline-color:curr
 .over{position:relative;margin-top:-100vh;margin-top:-100svh;pointer-events:none}.over a,.over button,.over label,.over fieldset{pointer-events:auto}
 .screen{height:100vh;height:100svh;position:relative}
 .open{display:flex;flex-direction:column;justify-content:space-between}
-.top{display:flex;align-items:center;gap:26px;padding:18px var(--gut);color:var(--on-set)}
-.top img{width:104px}.top nav{display:flex;gap:26px;margin-left:auto;font-weight:600}.top a{text-decoration:none;padding-block:8px}.top nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.top{display:flex;align-items:center;gap:26px;padding:calc(18px + var(--edge)) var(--gut) 18px;color:var(--on-set)}
+.top img{width:104px}.top nav{display:flex;gap:26px;margin-left:auto;font-weight:600;white-space:nowrap}.top a{text-decoration:none;padding-block:8px}.top nav a:hover{text-decoration:underline;text-underline-offset:5px}
 .tel{font-weight:700;white-space:nowrap}
-.open h1{position:absolute;left:var(--gut);top:clamp(92px,13vh,128px);font-size:clamp(22px,1.9vw,30px);line-height:1.15;letter-spacing:-.02em;max-width:15em;color:var(--on-set)}
+.open h1{position:absolute;left:var(--gut);top:calc(clamp(92px,13vh,128px) + var(--edge));font-size:clamp(22px,1.9vw,30px);line-height:1.15;letter-spacing:-.02em;max-width:15em;color:var(--on-set)}
 .hint{position:absolute;right:var(--gut);bottom:calc(var(--bench,190px) + 22px);font-weight:600;color:var(--on-set);transition:opacity .3s}.spun .hint{opacity:0}
 
 /* workbench of controls under the wheel */
-.bench{background:#fff;color:var(--ink);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:end;gap:22px clamp(24px,3vw,52px);padding:18px var(--gut) 20px}
+.bench{background:#fff;color:var(--ink);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:end;gap:22px clamp(24px,3vw,52px);padding:18px var(--gut) calc(20px + var(--edge))}
 fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:15px;font-weight:600;margin-bottom:9px}legend b{font-weight:600;color:#6a6a6a;margin-left:6px}
 .powders{grid-column:1/4}.proof{grid-column:4;align-self:end;display:flex;gap:12px;align-items:center;max-width:250px;text-decoration:none;font-size:15px;line-height:1.25;color:#5c5c5c}.proof[hidden]{display:none}.proof img{width:60px;height:60px;border-radius:5px;object-fit:cover}.proof b{display:block;color:var(--ink);font-size:16px}.proof:hover b{text-decoration:underline;text-underline-offset:3px}.bench .go{grid-column:4;grid-row:2;align-self:end;min-height:60px;min-width:190px;padding:0 26px;font-size:19px;line-height:1.2;justify-content:center;align-items:center;background:var(--powder);color:var(--on-powder)}.bench .go:hover{filter:brightness(.92)}
 .chips{display:flex;gap:7px}
@@ -53,11 +58,11 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:15px;font-weight
 .chip:hover{transform:translateY(-5px)}.chip[aria-pressed=true]{transform:translateY(-10px);box-shadow:inset 0 0 0 1px rgb(0 0 0/.12),0 5px 0 -1px #fff,0 8px 0 -1px var(--ink)}
 .own{background:conic-gradient(from 200deg,#c1101d,#ec5410,#f2c72b,#a2da14,#0b8c8a,#124bc4,#74109b,#ee1f6b,#c1101d);overflow:hidden}.own input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.own:focus-within{outline:3px solid #2060ff;outline-offset:3px}
 .opts{display:flex;gap:4px 18px;flex-wrap:wrap}.opts label{position:relative;cursor:pointer;color:#6a6a6a;font-weight:600;padding:4px 0}
-.opts input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.opts label:has(:checked){color:var(--ink);box-shadow:0 3px 0 var(--ink)}.opts label:hover{color:var(--ink)}.opts label:has(:focus-visible){outline:3px solid #2060ff;outline-offset:3px;border-radius:3px}
+.opts input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.opts label:has(:checked){color:var(--ink);box-shadow:0 3px 0 var(--ink)}.opts label:hover{color:var(--ink)}.bench fieldset:has(.lips,.styles){grid-row:2/4;align-self:start}.bench .proof{grid-row:3}.bench .lips,.bench .styles{column-gap:clamp(13px,1.5vw,26px)}.bench .lips{display:grid;grid-template-columns:repeat(4,max-content)}.bench .styles{display:grid;grid-template-columns:repeat(5,max-content)}.opts label:has(:focus-visible){outline:3px solid #2060ff;outline-offset:3px;border-radius:3px}
 
 .step{display:flex;align-items:center;padding-inline:var(--gut);color:var(--on-wall)}
 .step div{width:min(44vw,600px)}.step h2{font-size:clamp(44px,6.6vw,104px)}.step p{font-size:clamp(18px,1.6vw,23px);line-height:1.4;max-width:24em;margin-top:22px}.step .btn{margin-top:28px}
-.ticks{position:fixed;left:var(--gut);bottom:32px;display:flex;gap:22px;font-weight:600;color:var(--on-wall);opacity:0;visibility:hidden;transition:opacity .25s;z-index:3}
+.ticks{position:fixed;left:var(--gut);bottom:calc(32px + var(--edge));display:flex;gap:22px;font-weight:600;color:var(--on-wall);opacity:0;visibility:hidden;transition:opacity .25s;z-index:3}
 .running .ticks{opacity:1;visibility:visible}.ticks li{opacity:.55}.ticks li.on{opacity:1;box-shadow:0 5px 0 -2px currentColor}
 
 /* the same powder on real cars */
@@ -94,6 +99,13 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:15px;font-weight
 .merch{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(10px,1.4vw,22px);padding:clamp(36px,4vw,60px) var(--gut) clamp(70px,8vw,120px)}.merch a{text-decoration:none;font-weight:600}.merch a:hover span{text-decoration:underline;text-underline-offset:4px}.merch img{mix-blend-mode:multiply}.merch b{display:block;font-weight:500;color:#5c5c5c}
 .merch-head{display:flex;justify-content:space-between;align-items:baseline;gap:20px;flex-wrap:wrap;padding:clamp(80px,9vw,130px) var(--gut) 0}.merch-head h2{font-size:clamp(34px,4vw,60px)}
 
+/* common questions, right before the quote */
+.faq{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px clamp(28px,5vw,90px);padding:0 var(--gut) clamp(76px,9vw,130px);scroll-margin-top:40px}.faq h2{font-size:clamp(36px,4.6vw,70px)}.faq h2+p{margin-top:18px;font-size:19px}
+.faq details{border-top:1.5px solid #d6d6d6}.faq details:last-child{border-bottom:1.5px solid #d6d6d6}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 0;font-size:clamp(20px,1.7vw,25px);line-height:1.25;font-weight:700;letter-spacing:-.015em;cursor:pointer;list-style:none}.faq summary::-webkit-details-marker{display:none}.faq summary:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.faq summary::after{content:"";flex:none;width:18px;height:18px;background:linear-gradient(var(--ink),var(--ink)) center/100% 3px no-repeat,linear-gradient(var(--ink),var(--ink)) center/3px 100% no-repeat}.faq details[open] summary::after{background-size:100% 3px,0 0}
+.faq details p{max-width:35em;padding:0 42px 26px 0;font-size:18px;line-height:1.5;color:#3d3d3d}
+
 /* quote: the wheel you built, handed to the shop */
 .quote{background:radial-gradient(60% 50% at 24% 62%,rgb(255 255 255/.26),transparent 70%),var(--set);color:var(--on-set);transition:background-color .5s}
 .quote-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(28px,5vw,90px);padding:clamp(64px,8vw,120px) var(--gut)}
@@ -107,33 +119,35 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:15px;font-weight
 .direct{display:flex;gap:10px 40px;flex-wrap:wrap;margin-top:auto;padding-top:28px;font-weight:600;font-size:19px}
 footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px var(--gut);background:#000;color:#fff}footer img{width:96px;margin-right:auto}
 
-@media(min-width:761px) and (max-width:1420px){.bench{column-gap:26px}.bench .opts{gap:4px 13px;flex-wrap:nowrap;font-size:16px}.bench .go{min-width:0;font-size:17px;padding-inline:18px}}
-@media(min-width:761px) and (max-width:1120px){.bench{grid-template-columns:auto auto}.powders,.bench .go{grid-column:1/-1;grid-row:auto}.bench .go{grid-column:2;justify-self:end}.proof,.proof[hidden]{display:none}}
+@media(min-width:761px) and (max-width:1420px){.bench{column-gap:26px}.bench .opts{gap:4px 13px;font-size:16px}.bench .go{min-width:0;font-size:17px;padding-inline:18px}}
+@media(min-width:761px) and (max-width:1120px){.bench{grid-template-columns:auto auto}.powders,.bench .go{grid-column:1/-1;grid-row:auto}.bench fieldset:has(.lips,.styles){grid-row:auto}.bench fieldset{align-self:start}.bench .go{grid-column:2;justify-self:end}.proof,.proof[hidden]{display:none}}
+@media(max-width:900px){.top{gap:18px;font-size:16px}.top nav{gap:16px}}
 @media(max-width:1100px){.bench .go{min-width:150px;font-size:17px;padding-inline:18px}.spec{grid-template-columns:auto auto}}
 @media(max-width:760px){
-  body{font-size:16px}.top{gap:14px;padding-block:12px}.top nav{display:none}.top .tel{margin-left:auto}.top img{width:84px}
-  .open h1{top:70px;font-size:min(16.5px,4.2vw);max-width:none;line-height:1.25;white-space:nowrap}.open h1 span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.hint{display:none}.powder-name{bottom:auto;top:98px}.powder-name span{display:inline}
-  .bench{grid-template-columns:1fr;gap:5px;padding:10px var(--gut) 12px}.chip[aria-pressed=true]{transform:translateY(-5px)}.powders,.bench .go{grid-column:1;grid-row:auto}.bench .go{min-height:50px;padding:0 18px;align-items:center;justify-content:center}
-  .chips{overflow-x:auto;padding:12px var(--gut) 12px;margin:-12px calc(var(--gut)*-1) -6px;scrollbar-width:none}.chip{flex:0 0 44px;height:52px}legend{font-size:14px;margin-bottom:4px}.bench fieldset:not(.powders) legend{float:left;width:58px;margin:0;line-height:32px;width:50px}.opts{flex-wrap:nowrap;overflow-x:auto;gap:14px;scrollbar-width:none;padding-bottom:4px;white-space:nowrap}
-  .step{align-items:flex-end;padding-bottom:76px}.step div{width:100%}.step h2{font-size:44px}.step p{margin-top:12px;font-size:17px}.step .btn{margin-top:16px}.ticks{bottom:24px;gap:16px;font-size:15px}
-  .proof,.proof[hidden]{display:none}.head,.about,.quote-in{grid-template-columns:1fr}
+  body{font-size:16px}.top{gap:14px;padding-block:calc(12px + var(--edge)) 12px}.top nav{display:none}.top .tel{margin-left:auto}.top img{width:84px}
+  .open h1{top:calc(70px + var(--edge));font-size:min(16.5px,4.2vw);max-width:none;line-height:1.25;white-space:nowrap}.open h1 span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.hint{display:none}.powder-name{bottom:auto;top:calc(98px + var(--edge))}.powder-name span{display:inline}
+  .bench{grid-template-columns:1fr;gap:5px;padding:10px var(--gut) calc(12px + var(--edge))}.chip[aria-pressed=true]{transform:translateY(-5px)}.powders,.bench .go{grid-column:1;grid-row:auto}.bench fieldset:has(.lips,.styles){grid-row:auto}.bench .go{min-height:50px;padding:0 18px;align-items:center;justify-content:center}
+  .chips{overflow-x:auto;padding:12px var(--gut) 12px;margin:-12px calc(var(--gut)*-1) -6px;scrollbar-width:none}.chip{flex:0 0 44px;height:52px}legend{font-size:14px;margin-bottom:4px}.bench fieldset:not(.powders) legend{float:left;width:58px;margin:0;line-height:32px;width:50px}.opts,.bench .opts{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:14px;scrollbar-width:none;padding-bottom:4px;white-space:nowrap}.opts label{flex:none}.bench fieldset:not(.powders){margin-right:calc(var(--gut)*-1)}.bench .opts{padding-right:var(--gut)}.opts .tire,.opts .tire:has(:checked){position:sticky;right:calc(var(--gut)*-1);margin:0 calc(var(--gut)*-1) 0 6px;padding-inline:8px var(--gut);background:#fff;box-shadow:-9px 0 8px #fff,0 4px 0 #fff}.tire:has(:checked)::after{content:"";position:absolute;left:8px;right:var(--gut);bottom:-3px;height:3px;background:var(--ink)}
+  .step{align-items:flex-end;padding-bottom:calc(76px + var(--edge))}.step div{width:100%}.step h2{font-size:44px}.step p{margin-top:12px;font-size:17px}.step .btn{margin-top:16px}.ticks{bottom:calc(24px + var(--edge));gap:16px;font-size:15px}
+  .proof,.proof[hidden]{display:none}.head,.about,.quote-in,.faq{grid-template-columns:1fr}.faq details p{padding-right:0}
   .rack{height:auto;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:10px;padding-inline:var(--gut);scroll-padding-inline:var(--gut)}.rack li,.rack li.on{flex:0 0 82vw;scroll-snap-align:start;scroll-snap-stop:always;border-radius:8px}.see{height:104vw}.rack li:not(.on) .see::after{display:none}.foot{position:static;width:auto;height:112px;opacity:1;visibility:visible;padding:0 16px}
   .band{display:flex;margin:0 var(--gut) 14px;height:44px;align-items:center}.band i{flex:1;height:14px;background:var(--c);transition:height .2s}.band i.on{height:36px;flex-grow:1.8;border-radius:3px}
   .ovens{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.ovens>*{flex:0 0 68vw;scroll-snap-align:start}.about figure{aspect-ratio:1}
   .about>img{min-height:0;aspect-ratio:1}.try-head,.try-bar{grid-template-columns:1fr}.try{min-height:0}.try-bar{gap:14px}.lineup{padding:44px 0 30px}.ride{width:112vw;margin-inline:-6vw}.merch{display:flex;overflow-x:auto;margin-right:0}.merch a{flex:0 0 44vw}.quote form{grid-template-columns:1fr;margin-inline:calc(var(--gut)*-.4)}.ways label{grid-template-columns:24px 1fr}.ways i,.ways span{grid-column:2}
 }
 @media(min-width:761px) and (max-aspect-ratio:19/20){
-  .open h1{max-width:none}.powder-name{bottom:auto;top:clamp(130px,17vh,220px)}.powder-name span{display:inline}
+  .open h1{max-width:none;font-size:min(22px,2.65vw)}.powder-name{bottom:auto;top:calc(clamp(130px,17vh,220px) + var(--edge))}.powder-name span{display:inline}
   .step{align-items:flex-end;padding-bottom:120px}.step div{width:min(100%,640px)}.step h2{font-size:64px}
 }
 @media(max-width:760px) and (max-height:600px){
-  .top{padding-block:7px}.top img{width:70px}.open h1{top:52px}.powder-name{top:76px}
-  .bench{padding-block:6px 8px}.chips{padding-block:8px 6px;margin-block:-8px -4px}.chip{height:42px}.bench fieldset:not(.powders) legend{line-height:28px}.opts label{padding-block:2px}.bench .go{min-height:44px}
+  .top{padding-block:calc(7px + var(--edge)) 7px}.top img{width:70px}.open h1{top:calc(52px + var(--edge))}.powder-name{top:calc(76px + var(--edge))}
+  .bench{padding-block:6px calc(8px + var(--edge))}.chips{padding-block:8px 6px;margin-block:-8px -4px}.chip{height:42px}.bench fieldset:not(.powders) legend{line-height:28px}.opts label{padding-block:2px}.bench .go{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sign svg{animation:none}*{transition:none!important}}
 </style>
 </head>
 <body>
+<div class="edge t" aria-hidden="true"></div><div class="edge b" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="tint" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="0 1"/><feFuncG type="table" tableValues="0 1"/><feFuncB type="table" tableValues="0 1"/></feComponentTransfer></filter></svg>
 <a class="skip" href="#quote">Skip to the quote form</a>
 
@@ -147,14 +161,14 @@ footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px
   <div class="over">
     <section class="screen open">
       <header class="top"><a href="#top"><img src="../assets/logo.webp" alt="RÄD Coatings" width="900" height="471"></a>
-        <nav aria-label="Main"><a href="#how">How it works</a><a href="#try">On a car</a><a href="#work">Real jobs</a><a href="#about">About</a><a href="#merch">Merch</a></nav><a class="tel" href="tel:+14804686068">480-468-6068</a></header>
+        <nav aria-label="Main"><a href="#how">How it works</a><a href="#try">On a car</a><a href="#work">Real jobs</a><a href="#about">About</a><a href="#merch">Merch</a><a href="#faq">FAQ</a></nav><a class="tel" href="tel:+14804686068">480-468-6068</a></header>
       <h1>Custom powder coated wheels in Mesa, Arizona. <span>See yours before we spray it.</span></h1>
       <p class="hint">Drag to spin</p>
       <div class="bench">
         <fieldset class="powders"><legend>Powder <b class="pick-words"></b></legend><div class="chips"></div></fieldset>
         <fieldset><legend>Finish</legend><div class="opts"><label><input type="radio" name="finish" value="gloss">Gloss</label><label><input type="radio" name="finish" value="satin">Satin</label><label><input type="radio" name="finish" value="textured">Textured</label><label><input type="radio" name="finish" value="metallic">Metallic</label><label><input type="radio" name="finish" value="candy">Candy</label></div></fieldset>
-        <fieldset><legend>Lip</legend><div class="opts"><label><input type="radio" name="lip" value="match">Same</label><label><input type="radio" name="lip" value="polished">Polished</label><label><input type="radio" name="lip" value="black">Black</label><label><input type="radio" name="lip" value="gold">Gold</label></div></fieldset>
-        <fieldset><legend>Wheel</legend><div class="opts"><label><input type="radio" name="style" value="mesh">Mesh</label><label><input type="radio" name="style" value="split">Split</label><label><input type="radio" name="style" value="five">Five</label><label><input type="radio" name="style" value="six">Six</label><label><input type="radio" name="style" value="ten">Ten</label><label><input type="checkbox" id="tire">Tire</label></div></fieldset>
+        <fieldset><legend>Lip</legend><div class="opts lips"><label><input type="radio" name="lip" value="match">Same</label><label><input type="radio" name="lip" value="polished">Polished</label><label><input type="radio" name="lip" value="black">Black</label><label><input type="radio" name="lip" value="gold">Gold</label><label><input type="radio" name="lip" value="bronze">Bronze</label><label><input type="radio" name="lip" value="gunmetal">Gunmetal</label><label><input type="radio" name="lip" value="white">White</label><label><input type="radio" name="lip" value="red">Red</label></div></fieldset>
+        <fieldset><legend>Wheel</legend><div class="opts styles"><label><input type="radio" name="style" value="mesh">Mesh</label><label><input type="radio" name="style" value="split">Split</label><label><input type="radio" name="style" value="five">Five</label><label><input type="radio" name="style" value="six">Six</label><label><input type="radio" name="style" value="ten">Ten</label><label><input type="radio" name="style" value="twist">Twist</label><label><input type="radio" name="style" value="weave">Weave</label><label><input type="radio" name="style" value="three">Three</label><label><input type="radio" name="style" value="dial">Dial</label><label class="tire"><input type="checkbox" id="tire">Tire</label></div></fieldset>
         <a class="proof" href="#work" hidden><img alt="" width="64" height="64"><span><span class="kind">Real job</span><b></b></span></a>
         <a class="btn go" href="#quote">Get a quote on this one</a>
       </div>
@@ -237,6 +251,19 @@ footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px
   <a href="https://www.radcoatingsaz.com/product-page/rad-coatings-unisex-premium-sweatshirt"><img src="../assets/merch/sweatshirt.webp" alt="" width="700" height="700" loading="lazy"><span>Premium sweatshirt</span><b>$35</b></a>
   <a href="https://www.radcoatingsaz.com/product-page/rad-coatings-100-cotton-retro-tee-without-black-background"><img src="../assets/merch/retro-tee.webp" alt="" width="700" height="700" loading="lazy"><span>Cotton retro tee</span><b>$18</b></a>
 </div>
+
+<section class="faq" id="faq" aria-labelledby="faq-t">
+  <div><h2 id="faq-t">Common questions</h2><p>Don't see yours? Text <a class="tel" href="sms:+14804686068">480-468-6068</a>.</p></div>
+  <div>
+    <details open><summary>What will it cost?</summary><p>It depends on the wheels, the color and whether there are tires to deal with. Bare wheels are the most affordable way to do it. <a href="#quote">Send us your wheel</a> with a photo and we'll price it.</p></details>
+    <details><summary>Do I have to take the tires off first?</summary><p>No. Bring the wheels with tires on and we'll take them off, coat the wheels, then remount and balance them, so they're ready to bolt on when you pick them up.</p></details>
+    <details><summary>Can I just drop off the car?</summary><p>Yes. We do the lifting, the tires and the coating. It typically takes 2 to 3 days from start to finish. If you're bringing loose wheels, ask about timing when you text.</p></details>
+    <details><summary>My wheels are already painted. Is that a problem?</summary><p>No. The old finish is stripped off chemically before any powder goes on. If a wheel is bent or badly curbed, send a close-up so we can take a look first.</p></details>
+    <details><summary>Can I pick any color?</summary><p>There are thousands to choose from. The swatches on this page are real <a href="https://www.prismaticpowders.com/" target="_blank" rel="noopener">Prismatic Powders</a> colors, and you can ask for any other one by name or number. Screens shift colors a little, so treat the wheel up top as a close preview.</p></details>
+    <details><summary>Is it tougher than paint?</summary><p>Yes. Powder coating is much more durable and lasts much longer than spray-can paint, which easily scratches, peels or fades.</p></details>
+    <details><summary>Do you coat anything besides wheels?</summary><p>Yes. Almost any metal part can be powder coated. We've done brake calipers, a bike frame and a turbo housing.</p></details>
+  </div>
+</section>
 
 <section class="quote" id="quote"><div class="quote-in">
   <div class="card"><h2>Your wheel, ready to quote</h2><img class="card-wheel" src="../assets/cutouts/bronze-wheel.webp" alt="The wheel you designed" width="900" height="900"><dl class="spec"></dl><button type="button" class="copy-link">Copy a link to this wheel</button>
