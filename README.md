@@ -4,12 +4,12 @@ Four sample home pages for RÄD Coatings, a wheel powder coating shop in Mesa, A
 
 | Folder | Idea |
 |---|---|
-| `1-color-booth` | A 3D wheel you spin, restyle and coat, watch stripped, sprayed and baked as you scroll, and see on real cars. Below that, 29 real jobs lined up by color, and raw powder turning into the finished coat. Each wheel has its own shareable link |
+| `1-color-booth` | A 3D wheel you spin, restyle and coat, watch stripped, sprayed and baked as you scroll, and see on real cars. Below that, 29 real jobs lined up by color, and raw powder turning into the finished coat. Each wheel has its own shareable link. The wall behind the wheel always contrasts with the powder, in colors from the logo's stripes, and the logo gets a full screen to itself |
 | `2-sunset` | The striped RAD logo fills the screen with finished cars parked in front of it |
 | `3-autobahn` | Scrolling drives you down a desert Autobahn, past finished cars and under signs, until dusk falls and you take the shop's exit |
 | `4-drop-off-tag` | Quote request that fills in a shop tag |
 
-Plain HTML, CSS and JavaScript. Shared photos, clips and the quote form script live in `assets/`. Only the 3D scripts for samples 1 and 3 have a build step: edit them in `src/`, then run `npm install && npm run build` to update `assets/booth.js` and `assets/road.js`. The recolorable cars in sample 1 (`assets/try/`) come from `python3 tools/wheel_layers.py`.
+Plain HTML, CSS and JavaScript. Shared photos, clips and the quote form script live in `assets/`. Only the 3D scripts for samples 1 and 3 have a build step: edit them in `src/`, then run `npm install && npm run build` to update `assets/booth.js` and `assets/road.js`. The recolorable cars in sample 1 (`assets/try/`) come from `python3 tools/wheel_layers.py`. `assets/logo.svg` is a vector redraw of RÄD's 2000 px logo, made by `tools/trace_logo.py`; sample 1 has a copy of it inside the page.
 
 The job photos in `assets/jobs/` are from RÄD's website, YouTube, Facebook and Instagram, cropped to leave out text overlays. Most are frames of phone videos, so swap in Riley's originals before launch. Riley should also confirm the powder names and the story in the About section.
 

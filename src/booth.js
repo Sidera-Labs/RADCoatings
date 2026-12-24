@@ -23,17 +23,28 @@ const css = c => `rgb(${c.map(Math.round)})`;
 const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
 const hsl = c => { const [r, g, b] = c.map(v => v / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2, d = M - m;
   if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)), h = M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, s, l]; };
-const fromHsl = (h, s, l) => { const a = s * Math.min(l, 1 - l); return [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }); };
-// The paper backdrop behind each powder: same hue, a step lighter, so the wheel stands off it.
-export const backdrop = hex => { const [h, s, l] = hsl(rgb(hex)); return fromHsl(h, Math.min(.9, s * .93), l < .1 ? .3 : l > .85 ? .7 : Math.min(.64, l + .11)); };
+const ink = c => lum(c) > .19 ? '#141414' : '#fff';
+// The wall behind the wheel comes from the stripes in RÄD's logo and always opposes the powder: light behind dark powders,
+// dark behind light ones, on the other side of the color wheel. The two are never closer than 3:1 in brightness.
+const SKY = '#8ad6f5', YELLOW = '#ffdf3d', ORANGE = '#ff9b3d', NIGHT = '#1f1b57', PLUM = '#430d57';
+const backdrop = hex => {
+  const c = rgb(hex), [h, s] = hsl(c), L = lum(c), grey = s < .16, green = h > 65 && h <= 205;
+  if (L > .16) return rgb(green && !grey ? PLUM : NIGHT);
+  return rgb(grey ? (L > .1 ? YELLOW : ORANGE) : h > 65 && h < 330 ? YELLOW : SKY);
+};
+// On the cars a black tire already frames the wheel, and the wall has to suit white, grey and black paint, so it is a middle tone.
+const carWall = hex => { const [h, s] = hsl(rgb(hex)); return rgb(s < .16 ? '#e2501a' : h <= 65 || h >= 320 ? '#0a7db0' : h <= 205 ? '#c8157f' : '#e2501a'); };
 
 const root = document.documentElement.style, booth = $('.booth'), set = $('.set'), nameEl = $('.powder-name');
-let stage, touched = false, bg = backdrop(pick.color);
+// Walls for the scroll story: hero, arrives, stripped, powdered, baked, done. Empty ones use the powder's own backdrop.
+const OVEN = rgb('#2a0f06'), HOT = rgb('#f2691c'), WALLS = [null, rgb('#26282e'), rgb('#35309a'), null, OVEN, null];
+let stage, touched = false, bg = backdrop(pick.color), road = carWall(pick.color);
 
+const stacked = () => innerWidth <= 760 || innerWidth / innerHeight < .95; // phones and upright tablets: wheel above, words below
 const fit = () => { // the color name, as large as the space beside the wheel allows
-  const box = set.getBoundingClientRect(), phone = box.width < 760; nameEl.style.fontSize = '100px';
+  const box = set.getBoundingClientRect(), phone = stacked(); nameEl.style.fontSize = '100px';
   const w = nameEl.scrollWidth, h = nameEl.scrollHeight, room = box.height - bench;
-  nameEl.style.fontSize = Math.min(box.width * (phone ? .91 : .55) / w, room * (phone ? .24 : .6) / h) * 100 + 'px';
+  nameEl.style.fontSize = Math.min(box.width * (phone ? .91 : box.width / box.height < 1.5 ? .49 : .53) / w, room * (phone ? .2 : .6) / h) * 100 + 'px';
 };
 const words = () => `${pick.name}, ${pick.finish}`;
 // The whole wheel fits in the address, so a link or a quote text reopens exactly what was built.
@@ -53,9 +64,11 @@ const tintTo = anim => {
   const go = now => { if (run !== tintRun) return; const t = Math.min(1, (now - t0) / 550); tint = mix(from, to, t); setTint(tint, tint[3]); if (t < 1) requestAnimationFrame(go); }; requestAnimationFrame(go);
 };
 const paint = () => {
-  bg = backdrop(pick.color); root.setProperty('--set', css(bg)); root.setProperty('--on-set', lum(bg) > .36 ? '#141414' : '#fff');
-  root.setProperty('--powder', pick.color); root.setProperty('--on-powder', lum(rgb(pick.color)) > .19 ? '#141414' : '#fff'); story();
-  nameEl.innerHTML = pick.name.split(' ').map(w => `<span>${w}</span>`).join(' '); fit();
+  bg = backdrop(pick.color); root.setProperty('--set', css(bg)); root.setProperty('--on-set', ink(bg));
+  road = carWall(pick.color); root.setProperty('--road', css(road)); root.setProperty('--on-road', ink(road));
+  WALLS[4] = lum(rgb(pick.color)) > .1 ? OVEN : HOT; // dark powders bake against the glow, so they don't vanish into the oven
+  root.setProperty('--powder', pick.color); root.setProperty('--on-powder', ink(rgb(pick.color)));
+  nameEl.innerHTML = pick.name.split(' ').map(w => `<span>${w}</span>`).join(' '); fit(); story();
   for (const b of $$('[data-powder]')) b.setAttribute('aria-pressed', b.dataset.powder === pick.name);
   for (const row of $$('.chips')) { const b = $('[aria-pressed=true]', row); if (b && row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - row.clientWidth / 2 + 22, behavior: calm ? 'auto' : 'smooth' }); }
   for (const [k, sel] of [['finish', '[name=finish]'], ['style', '[name=style]'], ['lip', '[name=lip]']]) for (const i of $$(sel)) i.checked = i.value === pick[k];
@@ -111,7 +124,7 @@ const oven = new IntersectionObserver(es => { for (const e of es) if (e.isInters
 if (!calm) ovens.forEach(b => oven.observe(b));
 
 // Scroll story: one screen per step after the first.
-const WALLS = [null, '#8b8880', '#aab3b8', '#3b4246', '#2a0f06', null].map(h => h && rgb(h)), INK = '#fff';
+const sign = $('.sign'), mark = $('.sign svg'), blocks = [...$$('main > *'), $('footer')], barMeta = $('meta[name=theme-color]');
 const drive = $('.try'), lineup = $('.lineup'), steps = $$('.step'), ticks = $$('.ticks li');
 let vh = innerHeight, bench = 0;
 const lerpN = (a, b, t) => a + (b - a) * t, measure = () => { vh = set.clientHeight; bench = $('.bench').offsetHeight; root.setProperty('--bench', bench + 'px'); };
@@ -119,17 +132,31 @@ function story() {
   const y = Math.max(0, scrollY - booth.offsetTop), v = y / vh, at = Math.min(5, Math.max(0, v)), i = Math.min(4, Math.floor(at)), t = at - i;
   const wall = k => WALLS[k] ?? bg, k = Math.max(0, Math.min(1, (t - .3) / .5));
   const now = mix(wall(i), wall(i + 1), k * k * (3 - 2 * k));
-  root.setProperty('--wall', css(now)); root.setProperty('--on-wall', lum(now) > .36 ? '#141414' : INK);
-  const phone = innerWidth < 760, away = Math.min(1, v / .6), e = away * away * (3 - 2 * away);
+  root.setProperty('--wall', css(now)); root.setProperty('--on-wall', ink(now));
+  const phone = stacked(), away = Math.min(1, v / .6), e = away * away * (3 - 2 * away);
   nameEl.style.opacity = 1 - Math.min(1, v / .4); nameEl.style.transform = `translateY(${-v * 40}%)`;
   if (stage) {
-    const room = vh - bench - 190; // phones: what is left between the color name and the controls
-    stage.frame({ offX: phone ? 0 : lerpN(.235, .2, e), offY: phone ? lerpN((190 + room / 2) / vh - .52, -.15, e) : lerpN(-bench / 2 / vh + .036, 0, e), zoom: phone ? lerpN(Math.max(.42, Math.min(.72, room / vh * 1.66)), .9, e) : lerpN(.84 * Math.min(1, (vh - bench) / vh / .75), 1.04, e), roll: at * .9 });
+    // Stacked: the wheel fills what is left between the bottom of the color name and the controls, and never covers either.
+    const asp = innerWidth / vh, tail = /[gjpqy]/.test(pick.name) ? 0 : .13 * parseFloat(nameEl.style.fontSize), from = nameEl.offsetTop + nameEl.offsetHeight - tail + 4, room = vh - bench - 18 - from;
+    const tall = .784 / Math.max(1, .784 / asp), size = Math.min(room, innerWidth * .8) / vh / tall;
+    stage.frame({ offX: phone ? 0 : lerpN(.235, .2, e), offY: phone ? lerpN((from + room / 2) / vh - .49, -.15, e) : lerpN(-bench / 2 / vh + .036, 0, e), zoom: phone ? lerpN(size, innerWidth * .9 / vh / tall, e) : lerpN(.84 * Math.min(1, (vh - bench) / vh / .75), 1.04, e), roll: at * .9 });
     stage.state.turn = Math.sin(at / 5 * Math.PI) * .3; stage.setStory(v < .04 ? 0 : at);
   }
   steps.forEach((s, n) => { s.firstElementChild.style.opacity = 1 - Math.min(1, Math.max(0, (Math.abs(v - n - 1) - .22) / .26)); });
   if (!calm) { const p = Math.max(0, Math.min(1, (drive.getBoundingClientRect().top - vh * .12) / (vh * .75))); lineup.style.transform = p ? `translateX(${p * p * 90}vw)` : ''; }
   const on = Math.round(at) - 1; ticks.forEach((l, n) => l.classList.toggle('on', n === on)); booth.classList.toggle('running', at > .55 && v < 5.4);
+  pullBack();
+  // Safari tints its bars with the page color, so that follows whatever is at the top of the screen.
+  const top = scrollY < booth.offsetTop + booth.offsetHeight - 1 ? 'booth' : blocks.find(b => b.getBoundingClientRect().bottom > 1)?.className || '';
+  const bar = { booth: css(now), try: css(road), sign: '#000', about: '#141414', quote: css(bg) }[top] || '#fff';
+  if (bar !== story.bar) { story.bar = bar; document.body.style.backgroundColor = bar; barMeta.content = bar; }
+}
+// The logo section opens so close that its stripes fill the screen, then backs away until the whole logo fits.
+function pullBack() {
+  const r = sign.getBoundingClientRect(), W = mark.clientWidth, H = mark.clientHeight; if (r.top > innerHeight || r.bottom < 0 || !W) return;
+  const a = W / H, far = Math.max(1728 * 1.1, 855 * 1.2 * a), near = Math.min(620, 640 * a), p = calm ? 1 : Math.min(1, Math.max(0, -r.top / ((r.height - H) * .8)));
+  const w = near * (far / near) ** (p * p * (3 - 2 * p)), k = (w - near) / (far - near), x = lerpN(1000, 864, k), y = lerpN(330, 427.5, k);
+  mark.setAttribute('viewBox', `${x - w / 2} ${y - w / a / 2} ${w} ${w / a}`);
 }
 addEventListener('scroll', story, { passive: true });
 addEventListener('resize', () => { if (Math.abs(innerHeight - vh) > 120 || innerWidth > 760) measure(); fit(); story(); });
