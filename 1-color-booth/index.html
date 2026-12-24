@@ -42,12 +42,13 @@ main{background:#fff}.top :focus-visible,.step :focus-visible{outline-color:curr
 .screen{height:100vh;height:100svh;position:relative}
 .open{display:flex;flex-direction:column;justify-content:space-between}
 .top{display:flex;align-items:center;gap:26px;padding:calc(18px + var(--edge)) var(--gut) 18px;color:var(--on-set)}
-.top img{width:104px}.top nav{display:flex;gap:26px;margin-left:auto;font-weight:600;white-space:nowrap}.top a{text-decoration:none;padding-block:8px}.top nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.top .tel{margin-left:auto}.top nav{display:flex;gap:26px;font-weight:600;white-space:nowrap}.top a{text-decoration:none;padding-block:8px}.top nav a:hover{text-decoration:underline;text-underline-offset:5px}
 .tel{font-weight:700;white-space:nowrap}
-.open h1{position:absolute;left:var(--gut);top:calc(clamp(92px,13vh,128px) + var(--edge));font-size:clamp(22px,1.9vw,30px);line-height:1.15;letter-spacing:-.02em;max-width:15em;color:var(--on-set)}
+.open h1{position:absolute;left:var(--gut);top:calc(clamp(80px,11.5vh,116px) + var(--edge));font-size:clamp(22px,1.9vw,30px);line-height:1.15;letter-spacing:-.02em;max-width:15em;color:var(--on-set)}
 .hint{position:absolute;right:var(--gut);bottom:calc(var(--bench,190px) + 22px);font-weight:600;color:var(--on-set);transition:opacity .3s}.spun .hint{opacity:0}
 
-/* workbench of controls under the wheel */
+/* workbench of controls under the wheel. On phones the shop's number sits beside the quote button */
+.act{display:contents}.act .call{display:none}
 .bench{background:#fff;color:var(--ink);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:end;gap:22px clamp(24px,3vw,52px);padding:18px var(--gut) calc(20px + var(--edge))}
 fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:15px;font-weight:600;margin-bottom:9px}legend b{font-weight:600;color:#6a6a6a;margin-left:6px}
 .powders{grid-column:1/4}.proof{grid-column:4;align-self:end;display:flex;gap:12px;align-items:center;max-width:250px;text-decoration:none;font-size:15px;line-height:1.25;color:#5c5c5c}.proof[hidden]{display:none}.proof img{width:60px;height:60px;border-radius:5px;object-fit:cover}.proof b{display:block;color:var(--ink);font-size:16px}.proof:hover b{text-decoration:underline;text-underline-offset:3px}.bench .go{grid-column:4;grid-row:2;align-self:end;min-height:60px;min-width:190px;padding:0 26px;font-size:19px;line-height:1.2;justify-content:center;align-items:center;background:var(--powder);color:var(--on-powder)}.bench .go:hover{filter:brightness(.92)}
@@ -125,8 +126,8 @@ footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px
 @media(max-width:900px){.top{gap:18px;font-size:16px}.top nav{gap:16px}}
 @media(max-width:1100px){.bench .go{min-width:150px;font-size:17px;padding-inline:18px}.spec{grid-template-columns:auto auto}}
 @media(max-width:760px){
-  body{font-size:16px}.top{gap:14px;padding-block:calc(12px + var(--edge)) 12px}.top nav{display:none}.top .tel{margin-left:auto}.top img{width:84px}
-  .open h1{top:calc(70px + var(--edge));font-size:min(16.5px,4.2vw);max-width:none;line-height:1.25;white-space:nowrap}.open h1 span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.hint{display:none}.powder-name{bottom:auto;top:calc(98px + var(--edge))}.powder-name span{display:inline}
+  body{font-size:16px}.top{display:none}.bench{margin-top:auto}.act{display:flex;gap:8px;align-items:stretch}.act .btn{align-self:stretch;margin:0;font-size:min(16px,4.1vw);white-space:nowrap}.act .go{flex:1;min-width:0;padding:0 6px}.act .call{display:flex;flex:none;min-height:0;padding:0 min(12px,2.4vw);border:2px solid var(--ink);background:#fff;color:var(--ink)}
+  .open h1{top:calc(20px + var(--edge));font-size:min(16.5px,4.2vw);max-width:none;line-height:1.25;white-space:nowrap}.open h1 span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.hint{display:none}.powder-name{bottom:auto;top:calc(50px + var(--edge))}.powder-name span{display:inline}
   .bench{grid-template-columns:1fr;gap:3px;padding:8px var(--gut) calc(10px + var(--edge))}.note{font-size:min(14px,3.7vw);line-height:17px;margin-top:0;white-space:nowrap}.bench .note{margin-top:-3px}.bench #lip-note{margin-top:1px}.bench .opts label{padding-block:3px 4px;line-height:23px}.chip[aria-pressed=true]{transform:translateY(-5px)}.powders,.bench .go{grid-column:1;grid-row:auto}.bench fieldset:has(.lips,.styles){grid-row:auto}.bench .go{min-height:50px;padding:0 18px;align-items:center;justify-content:center}
   .chips{overflow-x:auto;padding:12px var(--gut) 12px;margin:-12px calc(var(--gut)*-1) -6px;scrollbar-width:none}.chip{flex:0 0 44px;height:52px}legend{font-size:14px;margin-bottom:4px}.bench fieldset:not(.powders) legend{float:left;margin:0;line-height:30px;width:50px}.opts,.bench .opts{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:14px;scrollbar-width:none;padding-bottom:4px;white-space:nowrap}.opts label{flex:none}.bench fieldset:not(.powders){margin-right:calc(var(--gut)*-1)}.bench .opts{padding-right:var(--gut)}.opts .tire,.opts .tire:has(:checked){position:sticky;right:calc(var(--gut)*-1);margin:0 calc(var(--gut)*-1) 0 6px;padding-inline:8px var(--gut);background:#fff;box-shadow:-9px 0 8px #fff,0 4px 0 #fff}.tire:has(:checked)::after{content:"";position:absolute;left:8px;right:var(--gut);bottom:-3px;height:3px;background:var(--ink)}
   .step{align-items:flex-end;padding-bottom:calc(76px + var(--edge))}.step div{width:100%}.step h2{font-size:44px}.step p{margin-top:12px;font-size:17px}.step .btn{margin-top:16px}.ticks{bottom:calc(24px + var(--edge));gap:16px;font-size:15px}
@@ -137,11 +138,11 @@ footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px
   .about>img{min-height:0;aspect-ratio:1}.try-head,.try-bar{grid-template-columns:1fr}.try{min-height:0}.try-bar{gap:14px}.lineup{padding:44px 0 30px}.ride{width:112vw;margin-inline:-6vw}.merch{display:flex;overflow-x:auto;margin-right:0}.merch a{flex:0 0 44vw}.quote form{grid-template-columns:1fr;margin-inline:calc(var(--gut)*-.4)}.ways label{grid-template-columns:24px 1fr}.ways i,.ways span{grid-column:2}
 }
 @media(min-width:761px) and (max-aspect-ratio:19/20){
-  .open h1{max-width:none;font-size:min(22px,2.65vw)}.powder-name{bottom:auto;top:calc(clamp(130px,17vh,220px) + var(--edge))}.powder-name span{display:inline}
+  .open h1{max-width:none;font-size:min(22px,2.65vw)}.powder-name{bottom:auto;top:calc(clamp(118px,15.5vh,204px) + var(--edge))}.powder-name span{display:inline}
   .step{align-items:flex-end;padding-bottom:120px}.step div{width:min(100%,640px)}.step h2{font-size:64px}
 }
 @media(max-width:760px) and (max-height:600px){
-  .top{padding-block:calc(7px + var(--edge)) 7px}.top img{width:70px}.open h1{top:calc(52px + var(--edge))}.powder-name{top:calc(76px + var(--edge))}
+  .open h1{top:calc(12px + var(--edge))}.powder-name{top:calc(37px + var(--edge))}
   .bench{gap:1px;padding-block:5px calc(6px + var(--edge))}.bench legend{margin-bottom:2px}.chips{padding-block:8px 6px;margin-block:-8px -3px}.chip{height:34px}.chip::before{top:5px}.bench fieldset:not(.powders) legend{line-height:26px}.bench .opts{padding-bottom:3px}.bench .opts label{padding-block:2px 3px;line-height:21px}.bench .go{min-height:42px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sign svg{animation:none}*{transition:none!important}}
@@ -161,7 +162,7 @@ footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px
   </div>
   <div class="over">
     <section class="screen open">
-      <header class="top"><a href="#top"><img src="../assets/logo.webp" alt="RÄD Coatings" width="900" height="471"></a>
+      <header class="top">
         <nav aria-label="Main"><a href="#how">How it works</a><a href="#try">On a car</a><a href="#work">Real jobs</a><a href="#about">About</a><a href="#merch">Merch</a><a href="#faq">FAQ</a></nav><a class="tel" href="tel:+14804686068">480-468-6068</a></header>
       <h1>Custom powder coated wheels in Mesa, Arizona. <span>See yours before we spray it.</span></h1>
       <p class="hint">Drag to spin</p>
@@ -171,7 +172,7 @@ footer{display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap;padding:26px
         <fieldset aria-describedby="lip-note"><legend>Lip</legend><div class="opts lips"><label><input type="radio" name="lip" value="match">Same</label><label><input type="radio" name="lip" value="polished">Polished</label><label><input type="radio" name="lip" value="black">Black</label><label><input type="radio" name="lip" value="gold">Gold</label><label><input type="radio" name="lip" value="bronze">Bronze</label><label><input type="radio" name="lip" value="gunmetal">Gunmetal</label><label><input type="radio" name="lip" value="white">White</label><label><input type="radio" name="lip" value="red">Red</label></div><p class="note" id="lip-note">A different lip color is for two-piece wheels only.</p></fieldset>
         <fieldset><legend>Wheel</legend><div class="opts styles"><label><input type="radio" name="style" value="mesh">Mesh</label><label><input type="radio" name="style" value="split">Split</label><label><input type="radio" name="style" value="five">Five</label><label><input type="radio" name="style" value="six">Six</label><label><input type="radio" name="style" value="ten">Ten</label><label><input type="radio" name="style" value="twist">Twist</label><label><input type="radio" name="style" value="weave">Weave</label><label><input type="radio" name="style" value="three">Three</label><label><input type="radio" name="style" value="dial">Dial</label><label class="tire"><input type="checkbox" id="tire">Tire</label></div></fieldset>
         <a class="proof" href="#work" hidden><img alt="" width="64" height="64"><span><span class="kind">Real job</span><b></b></span></a>
-        <a class="btn go" href="#quote">Get a quote on this one</a>
+        <div class="act"><a class="btn go" href="#quote">Get a quote on this one</a><a class="btn call" href="tel:+14804686068" aria-label="Call 480-468-6068">480-468-6068</a></div>
       </div>
     </section>
     <section class="screen step" id="how"><div><h2>They come in looking tired</h2><p>Curb rash, brake dust, faded finish. Bring bare wheels, wheels with tires on, or the whole car.</p></div></section>
