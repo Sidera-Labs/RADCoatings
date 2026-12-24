@@ -15,6 +15,8 @@ The swatches in sample 1 are Prismatic Powders colors, listed with their item nu
 
 RÄD only does a different color lip on two-piece wheels, never one-piece. Sample 1 says so by the lip choices, in the quote form, in the FAQ and in the text it writes, so keep those notes if the lip options change.
 
+When someone shares a link to sample 1, the preview shows `assets/share.png` (the logo on black, 1200 by 630). The `og:` tags in its `<head>` need the full web address, so change them when the site moves to its own domain.
+
 Wheel shapes are drawn in code in `src/wheel.js`. Lip colors are in `src/stage.js` (what you see) and `src/booth.js` (names, and the tones used to pick a wall that suits the lip).
 
 iPhone Safari tints its own bars from whatever is pinned to the top and bottom of the screen and ignores the page background there. The two `.edge` strips at the top of sample 1's `<body>` keep both bars black, so leave them first in the page and always visible.
