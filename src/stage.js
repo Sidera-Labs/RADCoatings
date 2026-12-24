@@ -177,6 +177,7 @@ export function createStage(canvas, { cap, onSpin } = {}) {
 
   return {
     setStyle, setPowder, setStory, frame, nudge, state: st,
+    warm() { if (!began) draw(performance.now()); }, // first draw is the slow one, so it happens while the logo is still on screen
     setTire(on) { tire.visible = on; dirty = true; },
     snapshot(w = 900, h = 900, view = {}) { // current wheel on a transparent square, for the quote card
       const keep = { ...st }, [ow, oh] = [W, H]; Object.assign(st, { offX: -.05, offY: 0, zoom: .96, tilt: .02, yaw: -.62, turn: 0, roll: 0, ...view }); const en = enter; enter = 0; W = w; H = h;

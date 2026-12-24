@@ -3,19 +3,20 @@ import { createStage } from './stage.js';
 import cap from '../assets/logo-mark.webp';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// Prismatic Powders colors: name, color on screen, the finish it comes in, item number. The on-screen colors are close, not exact.
 const POWDERS = [
-  ['Candy red', '#c1101d', 'candy'], ['Orange', '#ec5410', 'gloss'], ['Gold', '#b58227', 'metallic'], ['Lime', '#a2da14', 'gloss'],
-  ['Teal', '#0b8c8a', 'metallic'], ['Blue', '#124bc4', 'candy'], ['Purple', '#74109b', 'candy'], ['Hot pink', '#ee1f6b', 'gloss'],
-  ['Bronze', '#7b4c26', 'metallic'], ['Gunmetal', '#4b5056', 'metallic'], ['Black', '#0f0f11', 'gloss'], ['Silver', '#b6babd', 'metallic'], ['White', '#efeeea', 'gloss'],
+  ['Illusion Cherry', '#b30f22', 'candy', 'PMB-6905'], ['Just Orange', '#ea5514', 'gloss', 'PSS-4045'], ['Satin Poly Gold', '#b0945c', 'satin', 'PMB-6487'], ['Illusion Shocker', '#97d318', 'candy', 'PMB-10050'],
+  ['Canfield Blue', '#6f98ab', 'satin', ''], ['Illusion Blueberry', '#1a46c8', 'candy', 'PMB-6908'], ['Illusion Purple', '#9a1291', 'candy', 'PSB-4629'], ['Illusion Pink', '#e81e75', 'candy', 'PMS-11723'],
+  ['Highland Bronze', '#7a5733', 'metallic', 'PMB-5860'], ['Kingsport Grey', '#4d5257', 'metallic', 'PMB-5027'], ['Ink Black', '#101012', 'gloss', 'PSS-0106'], ['Alien Silver', '#b9bdc0', 'metallic', 'PMS-2569'], ['Gloss White', '#f0efec', 'gloss', 'PSS-5690'],
 ];
 const STYLE_NAMES = { mesh: 'Mesh', split: 'Split spoke', five: 'Five spoke', six: 'Six spoke', ten: 'Ten spoke' };
 const LIPS = { match: 'Same color', polished: 'Polished', black: 'Black', gold: 'Gold' };
-const pick = { style: 'mesh', name: 'Candy red', color: '#c1101d', finish: 'candy', lip: 'match' };
+const pick = { style: 'mesh', name: 'Illusion Cherry', color: '#b30f22', finish: 'candy', lip: 'match' };
 const FINISHES = ['gloss', 'satin', 'textured', 'metallic', 'candy'], SHINE = { gloss: .85, satin: .4, textured: .22, metallic: .7, candy: .8 };
 // Finished jobs in the rack. Some carry a powder Riley has named in a post, which loads under its own name.
 const jobs = $$('.rack li'), rack = $('.rack');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let ownFinish = false;
+let typed = false; // the visitor wrote their own color in the quote form
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -43,16 +44,21 @@ let stage, touched = false, bg = backdrop(pick.color), road = carWall(pick.color
 const stacked = () => innerWidth <= 760 || innerWidth / innerHeight < .95; // phones and upright tablets: wheel above, words below
 const fit = () => { // the color name, as large as the space beside the wheel allows
   const box = set.getBoundingClientRect(), phone = stacked(); nameEl.style.fontSize = '100px';
-  const w = nameEl.scrollWidth, h = nameEl.scrollHeight, room = box.height - bench;
-  nameEl.style.fontSize = Math.min(box.width * (phone ? .91 : box.width / box.height < 1.5 ? .49 : .53) / w, room * (phone ? .2 : .6) / h) * 100 + 'px';
+  const w = nameEl.scrollWidth, h = nameEl.scrollHeight, room = box.height - bench, head = $('.open h1');
+  nameEl.style.fontSize = Math.min(box.width * (phone ? .91 : box.width / box.height < 1.5 ? .49 : .53) / w, (phone ? room * .2 : Math.min(room * .6, room - head.offsetTop - head.offsetHeight - 34)) / h) * 100 + 'px';
 };
-const words = () => `${pick.name}, ${pick.finish}`;
+// A Prismatic number stands for one color in one finish, so it only shows while the wheel wears that finish.
+const sheet = () => POWDERS.find(p => p[0] === pick.name), code = () => { const p = sheet(); return p && p[2] === pick.finish ? p[3] : ''; };
+const words = () => `${pick.name}${code() && ' ' + code()}, ${pick.finish}`;
+const order = () => { const p = sheet(), full = p && [p[0], p[3]].filter(Boolean).join(' ');
+  if (pick.name === 'Your color') return `Closest Prismatic match to ${pick.color}, ${pick.finish}`;
+  return !p ? words() : p[2] === pick.finish ? `${full}, ${pick.finish}` : `Like ${full}, but ${pick.finish}`; };
 // The whole wheel fits in the address, so a link or a quote text reopens exactly what was built.
 const linkTo = () => { const u = new URL(location.href); u.hash = ''; u.search = new URLSearchParams({ wheel: [pick.style, pick.color.slice(1), pick.finish, pick.lip].join('-') }); return u.href; };
 const fromLink = () => {
   const [style, color, finish, lip] = (new URLSearchParams(location.search).get('wheel') || '').split('-');
   if (!STYLE_NAMES[style] || !/^[0-9a-f]{6}$/i.test(color) || !FINISHES.includes(finish) || !LIPS[lip]) return {};
-  const hex = '#' + color.toLowerCase(), known = POWDERS.find(p => p[1] === hex)?.[0] || jobs.find(j => j.dataset.color === hex)?.dataset.job; ownFinish = true;
+  const hex = '#' + color.toLowerCase(), known = POWDERS.find(p => p[1] === hex)?.[0] || jobs.find(j => j.dataset.color === hex)?.dataset.job;
   return { style, color: '#' + color.toLowerCase(), finish, lip, name: known || 'Your color' };
 };
 // Tints the grey wheel layer on the car photos: shadows stay dark, the middle tone is the powder, highlights go toward white.
@@ -73,12 +79,12 @@ const paint = () => {
   for (const row of $$('.chips')) { const b = $('[aria-pressed=true]', row); if (b && row.scrollWidth > row.clientWidth) row.scrollTo({ left: b.offsetLeft - row.clientWidth / 2 + 22, behavior: calm ? 'auto' : 'smooth' }); }
   for (const [k, sel] of [['finish', '[name=finish]'], ['style', '[name=style]'], ['lip', '[name=lip]']]) for (const i of $$(sel)) i.checked = i.value === pick[k];
   for (const e of $$('.pick-words')) e.textContent = words(); for (const e of $$('.own input')) e.value = pick.color;
-  $('#f-color').value = words() + (pick.lip === 'match' ? '' : `, ${LIPS[pick.lip].toLowerCase()} lip`); $('#f-style').value = STYLE_NAMES[pick.style];
+  if (!typed) $('#f-color').value = order() + (pick.lip === 'match' ? '' : `, ${LIPS[pick.lip].toLowerCase()} lip`); $('#f-style').value = STYLE_NAMES[pick.style];
   syncJob(); if (location.protocol !== 'file:') { $('#f-link').value = linkTo(); if (touched) history.replaceState(null, '', linkTo()); }
-  $('.spec').innerHTML = `<div><dt>Powder</dt><dd>${pick.name}</dd></div><div><dt>Finish</dt><dd>${pick.finish[0].toUpperCase() + pick.finish.slice(1)}</dd></div><div><dt>Lip</dt><dd>${LIPS[pick.lip]}</dd></div><div><dt>Closest style</dt><dd>${STYLE_NAMES[pick.style]}</dd></div>`;
+  $('.spec').innerHTML = `<div><dt>Powder</dt><dd>${pick.name}${code() && `<small>${code()}</small>`}</dd></div><div><dt>Finish</dt><dd>${pick.finish[0].toUpperCase() + pick.finish.slice(1)}</dd></div><div><dt>Lip</dt><dd>${LIPS[pick.lip]}</dd></div><div><dt>Closest style</dt><dd>${STYLE_NAMES[pick.style]}</dd></div>`;
 };
 const choose = (o, anim = true) => {
-  touched ||= anim; const restyle = o.style && o.style !== pick.style; Object.assign(pick, o);
+  touched ||= anim; if (o.name) typed = false; const restyle = o.style && o.style !== pick.style; Object.assign(pick, o);
   if (restyle || !anim) stage?.setStyle(pick.style); stage?.setPowder(pick, anim); tintTo(anim); paint(); card.stale = true; if (card.seen) card.draw();
 };
 
@@ -86,10 +92,10 @@ const choose = (o, anim = true) => {
 for (const row of $$('.chips')) {
   row.innerHTML = POWDERS.map(([n, c, f]) => `<button type="button" class="chip ${f}" style="--c:${c}" data-powder="${n}" aria-label="${n}" title="${n}"></button>`).join('')
     + '<label class="chip own" title="Pick your own"><input type="color" value="#2e6f57" aria-label="Pick your own color"></label>';
-  row.addEventListener('click', e => { const b = e.target.closest('[data-powder]'); if (!b) return; const p = POWDERS.find(p => p[0] === b.dataset.powder); choose({ name: p[0], color: p[1], ...(ownFinish ? {} : { finish: p[2] }) }); });
+  row.addEventListener('click', e => { const b = e.target.closest('[data-powder]'); if (!b) return; const p = POWDERS.find(p => p[0] === b.dataset.powder); choose({ name: p[0], color: p[1], finish: p[2] }); });
   $('.own input', row).addEventListener('input', e => choose({ name: 'Your color', color: e.target.value }));
 }
-for (const i of $$('.bench input[type=radio]')) i.addEventListener('change', () => { if (i.name === 'finish') ownFinish = true; choose({ [i.name]: i.value }); });
+for (const i of $$('.bench input[type=radio]')) i.addEventListener('change', () => choose({ [i.name]: i.value }));
 $('#tire').addEventListener('change', e => { stage?.setTire(e.target.checked); });
 
 // The rack: one job open at a time. Click, tap or use the arrow keys.
@@ -103,7 +109,7 @@ const show = (n, scroll = true) => {
 };
 jobs.forEach((j, n) => {
   $('.see', j).addEventListener('click', () => show(n));
-  $('.load', j).addEventListener('click', () => { const d = j.dataset; choose({ name: d.job, color: d.color, finish: d.finish, lip: 'match' }); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); });
+  $('.load', j).addEventListener('click', () => { const d = j.dataset; choose({ name: d.job, color: d.color, finish: d.finish, lip: 'match' }); scrollTo({ top: booth.offsetTop, behavior: calm ? 'auto' : 'smooth' }); });
 });
 rack.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d || !e.target.matches('.see')) return; e.preventDefault(); const n = (open + d + jobs.length) % jobs.length; show(n); $('.see', jobs[n]).focus({ preventScroll: true }); });
 rack.addEventListener('scroll', () => { if (strip()) show(Math.max(0, Math.min(jobs.length - 1, Math.round((rack.scrollLeft) / (jobs[1].offsetLeft - jobs[0].offsetLeft)))), false); }, { passive: true });
@@ -111,10 +117,10 @@ band.addEventListener('click', e => { const b = band.getBoundingClientRect(); sh
 // The job that best matches the wheel on screen: same named powder first, then the same chip.
 const chipOf = () => (jobs.find(j => j.dataset.job === pick.name)?.dataset.chip) || pick.name;
 const fits = j => j && j.dataset.job === pick.name && j.dataset.finish === pick.finish;
-const match = () => { if (fits(jobs[open])) return jobs[open]; const same = jobs.filter(j => j.dataset.chip === chipOf()); return same.find(fits) || same.find(j => j.dataset.job === pick.name) || same[0]; };
+const match = () => { if (fits(jobs[open])) return jobs[open]; const same = jobs.filter(j => j.dataset.chip === chipOf()); return same.find(fits) || same.find(j => j.dataset.job === pick.name) || same.find(j => j.dataset.finish === pick.finish) || same[0]; };
 const proof = $('.proof'), syncJob = () => {
   const j = match(); proof.hidden = !j; if (!j) return;
-  if (!strip()) $('img', proof).src = $('img', j).getAttribute('src'); $('img', proof).style.objectPosition = getComputedStyle(j).getPropertyValue('--f') + ' 60%'; $('b', proof).textContent = $('strong', j).textContent; if (touched) show(jobs.indexOf(j));
+  if (!strip()) $('img', proof).src = $('img', j).getAttribute('src'); $('img', proof).style.objectPosition = getComputedStyle(j).getPropertyValue('--f') + ' 60%'; $('.kind', proof).textContent = j.dataset.job === pick.name ? 'Real job' : 'Similar job'; $('b', proof).textContent = $('strong', j).textContent; if (touched) show(jobs.indexOf(j));
 };
 
 // Powder that bakes: each part starts raw, heats up once as it comes into view, and can be switched by hand after that.
@@ -124,7 +130,6 @@ const oven = new IntersectionObserver(es => { for (const e of es) if (e.isInters
 if (!calm) ovens.forEach(b => oven.observe(b));
 
 // Scroll story: one screen per step after the first.
-const sign = $('.sign'), mark = $('.sign svg'), blocks = [...$$('main > *'), $('footer')], barMeta = $('meta[name=theme-color]');
 const drive = $('.try'), lineup = $('.lineup'), steps = $$('.step'), ticks = $$('.ticks li');
 let vh = innerHeight, bench = 0;
 const lerpN = (a, b, t) => a + (b - a) * t, measure = () => { vh = set.clientHeight; bench = $('.bench').offsetHeight; root.setProperty('--bench', bench + 'px'); };
@@ -145,19 +150,8 @@ function story() {
   steps.forEach((s, n) => { s.firstElementChild.style.opacity = 1 - Math.min(1, Math.max(0, (Math.abs(v - n - 1) - .22) / .26)); });
   if (!calm) { const p = Math.max(0, Math.min(1, (drive.getBoundingClientRect().top - vh * .12) / (vh * .75))); lineup.style.transform = p ? `translateX(${p * p * 90}vw)` : ''; }
   const on = Math.round(at) - 1; ticks.forEach((l, n) => l.classList.toggle('on', n === on)); booth.classList.toggle('running', at > .55 && v < 5.4);
-  pullBack();
-  // Safari tints its bars with the page color, so that follows whatever is at the top of the screen.
-  const top = scrollY < booth.offsetTop + booth.offsetHeight - 1 ? 'booth' : blocks.find(b => b.getBoundingClientRect().bottom > 1)?.className || '';
-  const bar = { booth: css(now), try: css(road), sign: '#000', about: '#141414', quote: css(bg) }[top] || '#fff';
-  if (bar !== story.bar) { story.bar = bar; document.body.style.backgroundColor = bar; barMeta.content = bar; }
 }
-// The logo section opens so close that its stripes fill the screen, then backs away until the whole logo fits.
-function pullBack() {
-  const r = sign.getBoundingClientRect(), W = mark.clientWidth, H = mark.clientHeight; if (r.top > innerHeight || r.bottom < 0 || !W) return;
-  const a = W / H, far = Math.max(1728 * 1.1, 855 * 1.2 * a), near = Math.min(620, 640 * a), p = calm ? 1 : Math.min(1, Math.max(0, -r.top / ((r.height - H) * .8)));
-  const w = near * (far / near) ** (p * p * (3 - 2 * p)), k = (w - near) / (far - near), x = lerpN(1000, 864, k), y = lerpN(330, 427.5, k);
-  mark.setAttribute('viewBox', `${x - w / 2} ${y - w / a / 2} ${w} ${w / a}`);
-}
+$('#f-color').addEventListener('input', () => { typed = true; });
 addEventListener('scroll', story, { passive: true });
 addEventListener('resize', () => { if (Math.abs(innerHeight - vh) > 120 || innerWidth > 760) measure(); fit(); story(); });
 
@@ -174,3 +168,4 @@ $('.copy-link').addEventListener('click', async e => { const b = e.currentTarget
 if (location.protocol === 'file:') $('.copy-link').hidden = true;
 show(jobs.findIndex(j => $('img', j).src.includes('porsche-gold'))); measure(); choose(fromLink(), false);
 document.fonts.ready.then(() => { measure(); fit(); story(); });
+setTimeout(() => stage?.warm(), calm ? 300 : 2400); // after the logo has finished backing away
