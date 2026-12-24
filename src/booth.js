@@ -178,7 +178,20 @@ try {
   window.booth = { stage, pick };
 } catch (err) { booth.classList.add('flat'); console.warn('3D is not available, showing a photo instead.'); }
 $('.set canvas').addEventListener('keydown', e => { const d = { ArrowLeft: -.06, ArrowRight: .06 }[e.key]; if (d) { e.preventDefault(); stage?.nudge(d); } });
-for (const i of $$('[name=car]')) i.addEventListener('change', () => { for (const c of $$('.ride')) c.hidden = c.dataset.car !== i.value; });
+// The next car stays out of sight until its photo and its wheel layer are both ready, so it never shows up half painted.
+for (const i of $$('[name=car]')) i.addEventListener('change', async () => {
+  const late = setTimeout(() => lineup.classList.add('wait'), 200);
+  await Promise.all([...$(`.ride[data-car="${i.value}"]`).children].map(m => { m.loading = 'eager'; return m.decode().catch(() => {}); }));
+  clearTimeout(late); if (!i.checked) return;
+  lineup.classList.remove('wait'); for (const c of $$('.ride')) c.hidden = c.dataset.car !== i.value;
+});
+// Once someone reaches the cars, fetch the others one at a time so switching is instant, unless they asked to save data.
+const arrived = m => new Promise(done => { m.addEventListener('load', done, { once: true }); m.addEventListener('error', done, { once: true }); });
+new IntersectionObserver(async (seen, watch) => {
+  if (!seen.some(e => e.isIntersecting)) return;
+  watch.disconnect(); if (navigator.connection?.saveData) return;
+  for (const m of $$('.ride img')) { m.loading = 'eager'; if (!m.complete) await arrived(m); }
+}).observe(lineup);
 $('.copy-link').addEventListener('click', async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(linkTo()); b.textContent = 'Link copied'; } catch { prompt('Copy this link', linkTo()); } setTimeout(() => { b.textContent = 'Copy a link to this wheel'; }, 2500); });
 if (location.protocol === 'file:') $('.copy-link').hidden = true;
 show(jobs.findIndex(j => $('img', j).src.includes('porsche-gold'))); measure(); choose(fromLink(), false);

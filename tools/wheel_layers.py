@@ -1,8 +1,9 @@
 """Split each car photo into a base with neutral wheels and a grey, shaded wheel layer that the page tints.
 
-Usage: python3 tools/wheel_layers.py   (reads assets/cars, writes assets/try)
+Usage: python3 tools/wheel_layers.py [name ...]   (reads assets/cars, writes assets/try; all cars when no name is given)
 """
 from pathlib import Path
+import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -13,9 +14,11 @@ CARS = {
     'bmw-x5-pink':  ((318, 366), .30, .22, [(640, 699, 134, 146), (118, 405, 42, 92), (915, 724, 46, 40)]),
     'porsche-gold': ((21, 56), .20, .27, [(780, 537, 134, 146), (1399, 342, 56, 102)]),
 }
+wanted = lambda name: not sys.argv[1:] or name in sys.argv[1:]
 step = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
 
 for name, ((h0, h1), smin, vmin, spots) in CARS.items():
+    if not wanted(name): continue
     im = Image.open(root / 'cars' / f'{name}.webp').convert('RGBA')
     a = np.asarray(im).astype(float) / 255; rgb = a[..., :3]
     mx, mn = rgb.max(2), rgb.min(2); d = mx - mn; sat = d / np.maximum(mx, 1e-6)
@@ -62,4 +65,13 @@ def m3():
     Image.fromarray((np.dstack([shade] * 3 + [alpha]) * 255).round().astype('uint8')).save(root / 'try' / 'm3-bronze-wheels.webp', quality=90, method=6)
     im.save(root / 'try' / 'm3-bronze.webp', quality=86, method=6); print('m3-bronze', im.size, round(float((alpha > .5).mean()), 3))
 
-m3()
+if wanted('m3-bronze'): m3()
+
+# These cars came in with black wheels, where color can't tell metal from shadow. Their grey layers were made by
+# tracing each rim, leaving out brakes, hub caps and the road, and lifting the black metal so it holds a light powder.
+# They're kept next to the cut-outs; here they only get the same margins as the car with its ground shadow.
+for name in ('lexus-lc', 'mercedes-sl', 'audi-sq5', 'bmw-m3-sedan', 'ford-expedition'):
+    if not wanted(name): continue
+    car = Image.open(root / 'cars' / f'{name}.webp').convert('RGBA'); w = Image.open(root / 'cutouts' / f'{name}-wheels.webp').convert('RGBA')
+    layer = Image.new('RGBA', car.size); layer.paste(w, ((car.width - w.width) // 2, 0))
+    layer.save(root / 'try' / f'{name}-wheels.webp', quality=88, method=6); car.save(root / 'try' / f'{name}.webp', quality=86, method=6); print(name, car.size)

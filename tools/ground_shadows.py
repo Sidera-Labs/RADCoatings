@@ -1,14 +1,15 @@
 """Give each cut-out car a soft contact shadow, so it sits on the ground instead of floating.
 
-Usage: python3 tools/ground_shadows.py   (reads assets/cutouts, writes assets/cars)
+Usage: python3 tools/ground_shadows.py [name ...]   (reads assets/cutouts, writes assets/cars; all cars when no name is given)
 """
 from pathlib import Path
+import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
 root = Path(__file__).resolve().parent.parent / 'assets'
 for f in sorted((root / 'cutouts').glob('*.webp')):
-    if 'wheel' in f.stem: continue
+    if 'wheel' in f.stem or (sys.argv[1:] and f.stem not in sys.argv[1:]): continue
     im = Image.open(f).convert('RGBA'); w, h = im.size
     a = np.array(im)[:, :, 3]
     cols = np.where((a > 140).sum(0) > 4)[0]
