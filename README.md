@@ -13,6 +13,8 @@ Plain HTML, CSS and JavaScript. Shared photos, clips and the quote form script l
 
 The swatches in sample 1 are Prismatic Powders colors, listed with their item numbers at the top of `src/booth.js`. The numbers come from Prismatic data sheets and resellers, and the on-screen colors are approximate, so check both against the real swatches before launch. Canfield Blue still needs its number.
 
+RÄD only does a different color lip on two-piece wheels, never one-piece. Sample 1 says so by the lip choices, in the quote form, in the FAQ and in the text it writes, so keep those notes if the lip options change.
+
 Wheel shapes are drawn in code in `src/wheel.js`. Lip colors are in `src/stage.js` (what you see) and `src/booth.js` (names, and the tones used to pick a wall that suits the lip).
 
 iPhone Safari tints its own bars from whatever is pinned to the top and bottom of the screen and ignores the page background there. The two `.edge` strips at the top of sample 1's `<body>` keep both bars black, so leave them first in the page and always visible.

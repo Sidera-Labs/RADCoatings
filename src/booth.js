@@ -94,8 +94,9 @@ const paint = () => {
   for (const row of $$('.bench .opts')) { const b = $('label:has(:checked)', row); if (b && row.scrollWidth > row.clientWidth) row.scrollTo({ left: row.scrollLeft + b.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - ($('.tire', row)?.offsetWidth ?? 0) - b.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' }); }
   for (const e of $$('.pick-words')) e.textContent = words(); for (const e of $$('.own input')) e.value = pick.color;
   if (!typed) $('#f-color').value = order() + (pick.lip === 'match' ? '' : `, ${LIPS[pick.lip].toLowerCase()} lip`); $('#f-style').value = STYLE_NAMES[pick.style];
+  const twoTone = pick.lip !== 'match'; $('#f-lip-help').hidden = !twoTone; $('#f-lip').value = twoTone ? 'only if my wheels are two-piece' : ''; // RÄD never does this on a one-piece wheel
   syncJob(); if (location.protocol !== 'file:') { $('#f-link').value = linkTo(); if (touched) history.replaceState(null, '', linkTo()); }
-  $('.spec').innerHTML = `<div><dt>Powder</dt><dd>${pick.name}${code() && `<small>${code()}</small>`}</dd></div><div><dt>Finish</dt><dd>${pick.finish[0].toUpperCase() + pick.finish.slice(1)}</dd></div><div><dt>Lip</dt><dd>${LIPS[pick.lip]}</dd></div><div><dt>Closest style</dt><dd>${STYLE_NAMES[pick.style]}</dd></div>`;
+  $('.spec').innerHTML = `<div><dt>Powder</dt><dd>${pick.name}${code() && `<small>${code()}</small>`}</dd></div><div><dt>Finish</dt><dd>${pick.finish[0].toUpperCase() + pick.finish.slice(1)}</dd></div><div><dt>Lip</dt><dd>${LIPS[pick.lip]}${pick.lip === 'match' ? '' : '<small>Two-piece only</small>'}</dd></div><div><dt>Closest style</dt><dd>${STYLE_NAMES[pick.style]}</dd></div>`;
 };
 const choose = (o, anim = true) => {
   touched ||= anim; if (o.name) typed = false; const restyle = o.style && o.style !== pick.style; Object.assign(pick, o);
